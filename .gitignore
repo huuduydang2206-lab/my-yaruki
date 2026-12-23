@@ -1,0 +1,20 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*service-account*.json
+*service_account*.json
+*adminsdk*.json
+secrets/
+private/
+
+# Local backups / exports
+*.backup
+*.bak
+*.log
+.DS_Store
+Thumbs.db
+
+# Editor / OS files
+.vscode/
+.idea/

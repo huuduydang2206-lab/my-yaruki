@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#13161b" media="(prefers-color-scheme: dark)" />
+  <title>DAYORA — Your days, your rhythm</title>
+    <link rel="stylesheet" href="css/style.css" />
+
+
+
+
+
+
+
+</head>
+<body>
+  <main class="page">
+    <header class="header">
+      <h1 lang="ja">始めるとやる気が出てくる</h1>
+      <div class="header-actions">
+        <div class="theme-box focus" role="group" aria-label="Hẹn giờ tập trung">
+          <button class="mini" id="focusPreset" type="button" title="Đổi thời lượng (5 / 15 / 25 / 45 phút)"></button>
+          <span class="focus-time" id="focusTime"></span>
+          <button class="mini" id="focusToggle" type="button" aria-label="Bắt đầu / tạm dừng"></button>
+          <button class="mini" id="focusEdit" type="button" title="Tùy chỉnh mốc thời gian" aria-label="Tùy chỉnh mốc thời gian">✎</button>
+          <button class="mini" id="focusReset" type="button" aria-label="Đặt lại" title="Đặt lại">↺</button>
+        </div>
+        <button class="btn" id="todayBtn" type="button">今日 · <span id="todayLabel"></span></button>
+        <div class="menu-wrap">
+          <button class="btn" id="viewMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">🎨 Giao diện ▾</button>
+          <div class="menu" id="viewMenu" hidden>
+            <div class="menu-row"><span class="menu-label" lang="vi">Ngôn ngữ / Language / 言語</span>
+              <select class="btn style-sel" id="langSel" aria-label="Language"><option value="vi">Tiếng Việt</option><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="ru">Русский</option></select></div>
+            <div class="menu-row"><span class="menu-label">Âm thanh nút bấm</span>
+              <button class="btn" id="soundBtn" type="button"></button>
+<input id="sfxVol" type="range" min="0" max="100" aria-label="Âm lượng hiệu ứng" /></div>
+            <div class="menu-row"><span class="menu-label">Nhạc nền theo chủ đề</span>
+              <button class="btn" id="musicBtn" type="button"></button>
+              <select class="btn style-sel" id="trackSel" aria-label="Chọn bài nhạc nền"></select>
+<input id="musicVol" type="range" min="0" max="100" aria-label="Âm lượng nhạc nền" /></div>
+            <div class="menu-row"><span class="menu-label">Cỡ chữ</span>
+              <select class="btn style-sel" id="sizeSel" aria-label="Cỡ chữ"><option value="0.9">Nhỏ</option><option value="1">Vừa</option><option value="1.15">Lớn</option><option value="1.3">Rất lớn</option></select></div>
+            <div class="menu-row"><span class="menu-label">Kiểu giao diện</span>
+              <select class="btn style-sel" id="styleSel" aria-label="Kiểu giao diện">
+                <option value="plain">Default</option><option value="iras">Kawai</option><option value="game">Game</option><option value="tet">Tết</option><option value="ocean">Đại dương</option>
+                <option value="galaxy">Thiên hà</option><option value="bar">Quán bar</option><option value="noel">Giáng sinh</option>
+              </select></div>
+            <div class="menu-row"><span class="menu-label">Chế độ sáng / tối</span>
+              <button class="btn" id="modeBtn" type="button" title="Đổi chế độ sáng / tối / tự động"></button></div>
+            <div class="menu-row"><span class="menu-label">Màu chủ đạo</span>
+              <div class="theme-box" role="group" aria-label="Màu giao diện">
+                <span class="swatches" id="swatches"></span>
+                <label class="swatch custom" title="Chọn màu tùy ý"><input type="color" id="customAccent" aria-label="Chọn màu giao diện tùy ý" /></label>
+              </div></div>
+          
+<div class="menu-row lite-row"><button class="btn" type="button" id="liteBtn" aria-pressed="false">✨ Giản lược hiệu ứng: Tắt</button></div>
+</div>
+        </div>
+        <div class="menu-wrap">
+          <button class="btn" id="moreMenuBtn" type="button" aria-haspopup="true" aria-expanded="false">⋯ Khác ▾</button>
+          <div class="menu" id="moreMenu" hidden>
+            <button class="btn ghost menu-item" id="exportBtn" type="button" title="Tải file sao lưu (.json)">⬇ Download .json</button>
+            <button class="btn ghost menu-item" id="importBtn" type="button" title="Khôi phục từ file sao lưu">⬆ Upload .json</button>
+            <button class="btn ghost menu-item" id="printBtn" type="button" title="In lịch tháng / lưu thành PDF">🖨 In / lưu PDF</button>
+            <button class="btn ghost menu-item" id="helpBtn" type="button">⌨ Phím tắt &amp; mẹo ( ? )</button>
+          </div>
+        </div>
+        <div class="menu-wrap">
+          <button class="btn" id="accBtn" type="button" aria-haspopup="true" aria-expanded="false">👤 <span class="acc-name" id="accName"></span> ▾</button>
+          <div class="menu" id="accMenu" hidden>
+            <div id="accSync" role="status" style="font-size:12px;padding:6px 10px"></div>
+            <button class="btn ghost menu-item" id="accLoginBtn" type="button">🔑 Đăng nhập / Đăng ký</button>
+            <button class="btn ghost menu-item" id="accPassBtn" type="button">🔒 Đổi mật khẩu</button>
+            <button class="btn ghost menu-item" id="accLogoutBtn" type="button">🚪 Đăng xuất</button>
+            <button class="btn ghost menu-item" id="accDeleteBtn" type="button">🗑 Xóa tài khoản</button>
+          </div>
+        </div>
+        <input type="file" id="importInput" accept="application/json,.json" hidden />
+      </div>
+    </header>
+    <nav class="tabs" aria-label="Các trang">
+      <a class="tab" href="#dashboard">Tổng quan</a><a class="tab" href="#lich">Lịch</a><a class="tab" href="#thoi-quen">Thói quen</a><a class="tab" href="#the-ghi-nho">Thẻ ghi nhớ</a>
+      <a class="tab" href="#so-ghi-chep">Sổ ghi chép</a><a class="tab" href="#chi-tieu">Chi tiêu</a><a class="tab" href="#hoc-tap">Học tập</a><a class="tab" href="#bao-cao">Báo cáo</a><a class="tab" href="#cong-cu">Công cụ</a>
+    </nav>
+
+    <section class="card mod" id="page-cong-cu" hidden aria-label="Công cụ">
+      <h2>🧰 Công cụ</h2>
+      <form id="webSearch" autocomplete="off">
+        <input class="search" id="webQuery" type="search" placeholder="Nhập từ khóa cần tìm…" aria-label="Từ khóa tìm kiếm" />
+        <button class="add-btn" type="submit" data-engine="https://www.google.com/search?q=">🔍 Google</button>
+        <button class="btn" type="submit" data-engine="https://www.youtube.com/results?search_query=">▶️ YouTube</button>
+        <button class="btn" type="submit" data-engine="https://github.com/search?q=">🐙 GitHub</button>
+      </form>
+      <h3>Google</h3>
+      <div class="tool-grid">
+        <a class="tool" href="https://docs.google.com/document/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📄</span><b>Docs</b></a>
+        <a class="tool" href="https://docs.google.com/spreadsheets/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📊</span><b>Sheets</b></a>
+        <a class="tool" href="https://docs.google.com/presentation/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📽️</span><b>Slides</b></a>
+        <a class="tool" href="https://docs.google.com/forms/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📝</span><b>Forms</b></a>
+        <a class="tool" href="https://sites.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🌐</span><b>Sites</b></a>
+        <a class="tool" href="https://drive.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📁</span><b>Drive</b></a>
+        <a class="tool" href="https://mail.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✉️</span><b>Gmail</b></a>
+        <a class="tool" href="https://calendar.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📅</span><b>Calendar</b></a>
+        <a class="tool" href="https://meet.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🎥</span><b>Meet</b></a>
+        <a class="tool" href="https://keep.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🗒️</span><b>Keep</b></a>
+        <a class="tool" href="https://translate.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🔤</span><b>Translate</b></a>
+        <a class="tool" href="https://photos.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🖼️</span><b>Photos</b></a>
+      </div>
+      <h3>AI</h3>
+      <div class="tool-grid">
+        <a class="tool" href="https://claude.ai/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✳️</span><b>Claude</b></a>
+        <a class="tool" href="https://chatgpt.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">💬</span><b>ChatGPT</b></a>
+        <a class="tool" href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">✨</span><b>Gemini</b></a>
+        <a class="tool" href="https://antigravity.google/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🚀</span><b>Antigravity</b></a>
+      </div>
+      <h3>Khác</h3>
+      <div class="tool-grid">
+        <a class="tool" href="https://www.youtube.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">▶️</span><b>YouTube</b></a>
+        <a class="tool" href="https://github.com/" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">🐙</span><b>GitHub</b></a>
+      </div>
+    </section>
+
+    <section class="card mod" id="page-dashboard" hidden aria-label="Tổng quan">
+      <div class="db-hero">
+        <button type="button" class="pet big" id="dbPet" aria-label="Chào bạn đồng hành"></button>
+        <div class="pet-bubble"><h2 id="dbHello"></h2><p class="hint" id="dbDate"></p><span id="dbCheer"></span><div id="dbStars" aria-hidden="true"></div></div>
+      </div>
+      <div class="db-grid" id="dbGrid"></div>
+    </section>
+    <section class="card mod" id="page-bao-cao" hidden aria-label="Báo cáo">
+      <h2>Báo cáo kết quả tháng</h2>
+      <div class="month-head">
+        <div class="month-title" id="rpTitle"></div>
+        <div class="controls"><button class="btn nav-btn" id="rpPrev" type="button" aria-label="Tháng trước">‹</button><button class="btn nav-btn" id="rpNext" type="button" aria-label="Tháng sau">›</button></div>
+      </div>
+      <div id="rpBody"></div>
+    </section>
+    <div id="page-lich">
+    <div class="layout">
+      <section class="card calendar" aria-label="Lịch tháng">
+        <div class="month-head">
+          <div class="month-title" id="monthTitle" aria-live="polite"></div>
+          <div class="controls">
+            <button class="btn nav-btn" id="prevMonth" type="button" aria-label="Tháng trước">‹</button>
+            <button class="btn nav-btn" id="nextMonth" type="button" aria-label="Tháng sau">›</button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <div class="search-box">
+            <input class="search" id="searchInput" type="search" placeholder="Tìm ghi chú, việc… hoặc gõ ngày: 25/12  ( / )" aria-label="Tìm kiếm hoặc đi tới ngày" autocomplete="off" />
+            <div class="date-hint" id="dateHint" hidden></div>
+          </div>
+          <span class="jump">
+            <button class="btn" id="jumpBtn" type="button" title="Chọn ngày để đi tới" aria-label="Chọn ngày để đi tới" aria-haspopup="true" aria-expanded="false">📅</button>
+            <div class="picker" id="picker" hidden></div>
+          </span>
+          <div class="seg" role="group" aria-label="Kiểu xem"><button type="button" data-view="grid">Lưới</button><button type="button" data-view="list">Danh sách</button><button type="button" data-view="week">Tuần</button></div>
+        </div>
+        <div class="buddy" id="buddy" aria-live="polite"></div>
+        <div class="stats" id="stats"></div>
+        <div class="label-bar" id="labelBar" aria-label="Nhãn (bấm để lọc)"></div>
+        <div class="upcoming" id="upcoming" aria-label="Sắp tới"></div>
+        <div class="weekdays" aria-hidden="true">
+          <div class="weekday"><span class="long">Thứ 2</span><span class="short">T2</span><small lang="ja">月</small></div>
+          <div class="weekday"><span class="long">Thứ 3</span><span class="short">T3</span><small lang="ja">火</small></div>
+          <div class="weekday"><span class="long">Thứ 4</span><span class="short">T4</span><small lang="ja">水</small></div>
+          <div class="weekday"><span class="long">Thứ 5</span><span class="short">T5</span><small lang="ja">木</small></div>
+          <div class="weekday"><span class="long">Thứ 6</span><span class="short">T6</span><small lang="ja">金</small></div>
+          <div class="weekday"><span class="long">Thứ 7</span><span class="short">T7</span><small lang="ja">土</small></div>
+          <div class="weekday"><span class="long">Chủ nhật</span><span class="short">CN</span><small lang="ja">日</small></div>
+        </div>
+        <div class="days" id="daysGrid"></div>
+      </section>
+
+      <section class="card editor" aria-label="Ghi chú trong ngày">
+        <div class="editor-head">
+          <div class="selected-date" id="detailDate"></div>
+          <div class="head-actions">
+            <div class="save-status" id="saveStatus" role="status">Auto save</div>
+            <button class="btn ghost back-top" id="backTop" type="button" title="Về lịch">↑ Lịch</button>
+            <button class="btn ghost" id="copyBtn" type="button" title="Sao chép tóm tắt ngày vào bộ nhớ tạm">⧉ Copy</button>
+          </div>
+        </div>
+        <div class="field-label" id="noteLabel">Note</div>
+        <div class="note-box">
+          <div class="note-toolbar" role="toolbar" aria-label="Định dạng ghi chú">
+            <div class="tb-group">
+              <button class="fmt" type="button" data-command="bold" title="In đậm (Ctrl+B)" aria-label="In đậm"><strong>B</strong></button>
+              <button class="fmt" type="button" data-command="italic" title="In nghiêng (Ctrl+I)" aria-label="In nghiêng"><em>I</em></button>
+              <button class="fmt" type="button" data-command="underline" title="Gạch chân (Ctrl+U)" aria-label="Gạch chân"><u>U</u></button>
+              <button class="fmt" type="button" data-command="strikeThrough" title="Gạch ngang" aria-label="Gạch ngang"><s>S</s></button>
+            </div>
+            <span class="divider" aria-hidden="true"></span>
+            <div class="tb-group">
+              <div class="pop-wrap">
+                <button class="fmt" type="button" id="textColorBtn" title="Màu chữ" aria-label="Màu chữ" aria-haspopup="true" aria-expanded="false"><b>A</b><i class="cbar" id="textColorBar" style="background:#e03131"></i></button>
+                <div class="pop" id="textColorPop" hidden></div>
+              </div>
+              <div class="pop-wrap">
+                <button class="fmt" type="button" id="hlBtn" title="Tô nền (highlight)" aria-label="Tô nền" aria-haspopup="true" aria-expanded="false"><span class="ico-hl">A</span></button>
+                <div class="pop" id="hlPop" hidden></div>
+              </div>
+            </div>
+            <span class="divider" aria-hidden="true"></span>
+            <div class="tb-group">
+              <button class="fmt" type="button" data-command="insertUnorderedList" title="Danh sách dấu chấm" aria-label="Danh sách dấu chấm">•≡</button>
+              <button class="fmt" type="button" data-command="insertOrderedList" title="Danh sách đánh số" aria-label="Danh sách đánh số">1≡</button>
+              <button class="fmt" type="button" data-command="removeFormat" title="Xóa định dạng" aria-label="Xóa định dạng">Tx</button>
+            </div>
+            <span class="divider" aria-hidden="true"></span>
+            <div class="tb-group">
+              <button class="fmt" type="button" data-insert="link" title="Chèn link" aria-label="Chèn link">🔗</button>
+              <button class="fmt" type="button" data-insert="image" title="Chèn ảnh" aria-label="Chèn ảnh">🖼</button>
+            </div>
+          </div>
+          <div class="note-input" id="noteInput" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="noteLabel" data-placeholder="Viết ghi chú cho ngày này..." spellcheck="true"></div>
+        </div>
+        <div class="day-tags" id="dayTags" aria-label="Nhãn của ngày"></div>
+
+        <label class="field-label" for="taskInput" style="display:block">Việc cần làm</label>
+        <form class="task-form" id="taskForm">
+          <input class="task-input" id="taskInput" type="text" maxlength="120" placeholder="Thêm công việc..." autocomplete="off" />
+          <input class="sel time" id="taskTime" type="time" aria-label="Giờ (không bắt buộc)" title="Giờ (không bắt buộc, có nhắc việc)" />
+          <select class="sel" id="taskLabel" aria-label="Nhãn"></select>
+          <select class="sel" id="taskRepeat" aria-label="Lặp lại"></select>
+          <button class="add-btn" type="submit">Thêm</button>
+        </form>
+        <ul class="task-list" id="taskList"></ul>
+        <div class="editor-bottom">
+          <div class="progress" id="dayProgress"></div>
+          <div class="bottom-actions">
+            <button class="clear-btn move" id="moveBtn" type="button" title="Chuyển các việc chưa xong sang ngày mai">Dời việc chưa xong → mai</button>
+            <button class="clear-btn" id="clearDayBtn" type="button">Xóa nội dung ngày</button>
+          </div>
+        </div>
+      </section>
+    </div>
+      <details class="insights" id="insights"><summary>📊 Thống kê</summary><div id="insightsBody"></div></details>
+    </div>
+  
+    <section class="card mod" id="page-thoi-quen" hidden aria-label="Thói quen">
+      <h2>🔁 Thói quen</h2>
+      <div class="mod-top"><span class="hint" id="habitInfo"></span></div>
+      <div class="garden" id="habitChart"></div>
+      <form class="mod-form" id="habitForm" autocomplete="off">
+        <select class="sel" id="habitIcon" aria-label="Biểu tượng"><option>🌱</option><option>📚</option><option>💧</option><option>🏃</option><option>🧘</option><option>😴</option><option>✍️</option><option>🎧</option></select>
+        <input class="task-input" id="habitName" maxlength="40" placeholder="Thói quen mới, ví dụ: Học từ vựng 10 phút" aria-label="Tên thói quen" />
+        <button class="add-btn" type="submit">Thêm</button>
+      </form>
+      <div id="habitList"></div>
+      <div class="garden heat" id="habitHeat"></div>
+    </section>
+
+    <section class="card mod" id="page-the-ghi-nho" hidden aria-label="Thẻ ghi nhớ">
+      <h2>🃏 Thẻ ghi nhớ</h2>
+      <div class="mod-top">
+        <select class="sel" id="deckSel" aria-label="Bộ thẻ"></select>
+        <span class="hint" id="deckInfo"></span>
+        <button class="add-btn" id="studyBtn" type="button">Ôn tập</button>
+<button class="btn" id="studyAllBtn" type="button">Ôn cả bộ</button>
+<button class="btn" id="fcImportBtn" type="button">⬆ Nhập từ file</button>
+<input type="file" id="fcFile" accept=".csv,.tsv,.txt" hidden />
+<button class="btn" id="fcPrintOpen" type="button">🖨 In thẻ</button>
+      </div>
+      <div class="flash" id="reviewBox" hidden></div>
+      <form class="mod-form" id="cardForm" autocomplete="off">
+        <input class="task-input" id="cardDeck" list="deckList" maxlength="30" placeholder="Bộ thẻ (vd: Từ vựng N3)" aria-label="Bộ thẻ" /><datalist id="deckList"></datalist>
+        <input class="task-input" id="cardFront" maxlength="200" placeholder="Mặt trước (từ / câu hỏi)" aria-label="Mặt trước" />
+        <input class="task-input" id="cardBack" maxlength="300" placeholder="Mặt sau (đáp án)" aria-label="Mặt sau" />
+        <button class="add-btn" type="submit">Thêm thẻ</button>
+</form>
+      <p class="hint">File nhập (CSV hoặc TXT), mỗi dòng: mặt trước, mặt sau, tên bộ (không bắt buộc). Ví dụ: 猫,con mèo,N5</p>
+<input class="search" id="fcSearch" type="search" placeholder="Tìm thẻ…" aria-label="Tìm thẻ" />
+<div id="cardList"></div>
+    </section>
+
+    <section class="card mod" id="page-so-ghi-chep" hidden aria-label="Sổ ghi chép">
+      <h2>📓 Sổ ghi chép</h2>
+      <div class="nb">
+        <aside>
+          <div class="nb-tools"><input class="search" id="nbSearch" type="search" placeholder="Tìm trong sổ…" aria-label="Tìm ghi chép" /><button class="add-btn" id="nbNew" type="button" title="Ghi chép mới" aria-label="Ghi chép mới">＋</button></div>
+          <div id="nbList"></div>
+        </aside>
+        <div class="nb-main">
+          <input class="task-input" id="nbTitle" maxlength="100" placeholder="Tiêu đề" aria-label="Tiêu đề" />
+          <div class="nb-row">
+<div class="nb-bar" id="nbBar">
+            <button class="btn" type="button" data-nb="pin" id="nbPin">📌 Ghim</button>
+            <button class="btn" type="button" data-nb="☐ ">☐ Việc</button>
+            <button class="btn" type="button" data-nb="check">☑ Tích</button><button class="btn" type="button" data-nb="time">🕒 Giờ</button>
+            <button class="btn" type="button" data-nb="txt">⬇ .txt</button>
+          </div>
+          <div class="tbl-bar" id="tblBar">
+<button class="btn" type="button" id="tblOpen" aria-expanded="false">▦ Tạo bảng</button>
+<span id="tblNew" hidden><label>Hàng <input type="number" id="tblRows" min="1" max="30" value="3" /></label> <label>Cột <input type="number" id="tblCols" min="1" max="10" value="3" /></label> <button class="btn" type="button" id="tblInsert">Chèn</button></span>
+<span id="tblEdit" hidden><button class="btn" type="button" data-tbl="row">＋ Hàng</button> <button class="btn" type="button" data-tbl="col">＋ Cột</button> <button class="btn" type="button" data-tbl="delrow">－ Hàng</button> <button class="btn" type="button" data-tbl="delcol">－ Cột</button> <button class="btn" type="button" data-tbl="del">Xóa bảng</button></span>
+</div>
+</div>
+<div class="note-box" id="nbBox"><div class="note-input nb-body" id="nbBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung" data-placeholder="Viết ghi chép ở đây…"></div></div>
+          <div class="nb-foot"><span class="hint" id="nbStatus"></span><span class="hint" id="nbCount"></span><button class="clear-btn" id="nbDel" type="button">Xóa ghi chép</button></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mod" id="page-chi-tieu" hidden aria-label="Chi tiêu">
+      <h2>💰 Chi tiêu</h2>
+      <div class="month-head">
+        <div class="month-title" id="mvTitle"></div>
+        <div class="controls"><button class="btn nav-btn" id="mvPrev" type="button" aria-label="Tháng trước">‹</button><button class="btn nav-btn" id="mvNext" type="button" aria-label="Tháng sau">›</button></div>
+      </div>
+      <div class="mv-sum" id="mvSum"></div>
+      <form class="mod-form" id="mvForm" autocomplete="off">
+        <select class="sel" id="mvType" aria-label="Loại"><option value="out">Chi</option><option value="in">Thu</option></select>
+        <input class="task-input" id="mvAmount" inputmode="text" placeholder="Số tiền: 50k, 1,5tr, 150000" aria-label="Số tiền" />
+        <select class="sel" id="mvCat" aria-label="Danh mục"></select>
+        <input class="task-input" id="mvNote" maxlength="60" placeholder="Ghi chú" aria-label="Ghi chú" />
+        <input class="sel" id="mvDate" type="date" aria-label="Ngày" />
+        <button class="add-btn" type="submit">Thêm</button>
+      </form>
+      <div id="mvBreak"></div>
+      <div id="mvList"></div>
+    </section>
+
+    <section class="card mod" id="page-hoc-tap" hidden aria-label="Học tập">
+      <h2>🎓 Học tập</h2>
+      <form class="mod-form" id="subjForm" autocomplete="off">
+        <input class="task-input" id="subjName" maxlength="40" placeholder="Môn học / kỹ năng, ví dụ: Nhật ngữ N3" aria-label="Tên môn" />
+        <input class="sel" id="subjExam" type="date" title="Ngày thi / hạn chót (không bắt buộc)" aria-label="Ngày thi" />
+        <input class="sel" id="subjGoal" type="number" min="0" max="99" placeholder="Giờ/tuần" title="Mục tiêu số giờ học mỗi tuần" aria-label="Mục tiêu giờ mỗi tuần" />
+        <button class="add-btn" type="submit">Thêm môn</button>
+      </form>
+      <div class="subj-grid" id="subjList"></div>
+    </section>
+    <footer class="copyright">© 2027 by danghuuduy</footer>
+  </main>
+
+  <dialog class="help" id="helpDlg" aria-labelledby="helpTitle">
+    <h2 id="helpTitle">⌨ Phím tắt &amp; mẹo</h2>
+    <dl>
+      <dt><kbd>/</kbd></dt><dd>Tìm kiếm, hoặc gõ ngày (25/12) để nhảy tới</dd>
+      <dt><kbd>t</kbd></dt><dd>Về hôm nay</dd>
+      <dt><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd></dt><dd>Đổi ngày đang chọn</dd>
+      <dt><kbd>PgUp</kbd><kbd>PgDn</kbd></dt><dd>Đổi tháng</dd>
+      <dt><kbd>Enter</kbd></dt><dd>Viết ghi chú cho ngày đang chọn</dd>
+      <dt><kbd>?</kbd></dt><dd>Mở bảng này</dd>
+    </dl>
+    <p><b>Mẹo:</b> nhấp đúp tên việc để sửa · kéo việc thả vào ô ngày để chuyển · nhấp đúp hoặc chuột phải vào nhãn để đổi tên.</p>
+    <button class="btn" id="helpClose" type="button">Đóng</button>
+  </dialog>
+  <dialog class="help" id="editDlg" aria-labelledby="editTitle">
+  <h2 id="editTitle">✎ Sửa thẻ</h2>
+  <form id="editForm" autocomplete="off" style="display:grid;gap:10px">
+    <label>Bộ thẻ<input class="task-input" id="editDeck" list="deckList" maxlength="30" style="width:100%" /></label>
+    <label>Mặt trước<input class="task-input" id="editFront" maxlength="200" style="width:100%" /></label>
+    <label>Mặt sau<input class="task-input" id="editBack" maxlength="300" style="width:100%" /></label>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="editCancel" type="button">Hủy</button><button class="add-btn" type="submit">Lưu thay đổi</button></div>
+  </form>
+</dialog>
+<dialog class="help" id="printDlg" aria-labelledby="printDlgTitle">
+  <h2 id="printDlgTitle">🖨 In thẻ</h2>
+  <div style="display:grid;gap:10px">
+    <label style="display:grid;gap:4px">Bộ thẻ<select class="sel" id="fcPdfDeck" style="width:100%"></select></label>
+    <label style="display:grid;gap:4px">Kiểu in<select class="sel" id="fcPdfMode" style="width:100%"><option value="">Đầy đủ</option><option value="back">Tự kiểm tra: ẩn Mặt sau</option><option value="ex">Tự kiểm tra: ẩn Ví dụ</option></select></label>
+    <label><input type="checkbox" id="fcPdfHard"> Chỉ thẻ hay quên</label>
+    <button class="btn" id="fcExBtn" type="button">💬 Lấy ví dụ còn thiếu</button>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="fcPrintCancel" type="button">Hủy</button><button class="add-btn" id="fcPdfBtn" type="button">In / Lưu PDF</button></div>
+  </div>
+</dialog>
+<dialog class="help" id="focusDlg" aria-labelledby="focusDlgTitle">
+    <h2 id="focusDlgTitle">Tùy chỉnh mốc thời gian</h2>
+    <p>Nhập các mốc đếm ngược (phút), cách nhau bằng dấu phẩy:</p>
+    <input class="task-input" id="focusInput" type="text" aria-labelledby="focusDlgTitle" />
+    <p class="hint" id="focusError" role="alert" hidden>Mốc chưa hợp lệ. Nhập số phút từ 1 đến 180.</p>
+    <p><button class="add-btn" id="focusSave" type="button" style="height:36px">Lưu</button> <button class="btn" id="focusCancel" type="button">Đóng</button></p>
+  </dialog>
+  <dialog class="help alarm" id="alarmDlg" aria-labelledby="alarmTitle">
+    <div class="alarm-icon" aria-hidden="true">⏰</div>
+    <h2 id="alarmTitle">Hết giờ!</h2>
+    <p id="alarmMsg"></p>
+    <button class="add-btn" id="alarmStop" type="button">Tắt báo thức</button>
+  </dialog>
+  <dialog class="help" id="linkDlg" aria-labelledby="linkTitle">
+    <h2 id="linkTitle">🔗 Chèn link</h2>
+    <form id="linkForm" novalidate>
+      <p><input class="task-input" id="linkUrl" type="url" placeholder="https://..." aria-label="Địa chỉ link" autocomplete="off" /></p>
+      <p><input class="task-input" id="linkText" type="text" maxlength="120" placeholder="Chữ hiển thị (không bắt buộc)" aria-label="Chữ hiển thị (không bắt buộc)" autocomplete="off" /></p>
+      <p class="hint" id="linkError" role="alert" hidden>Link chưa hợp lệ.</p>
+      <p><button class="add-btn" type="submit" style="height:36px">Chèn</button> <button class="btn" id="linkCancel" type="button">Đóng</button></p>
+    </form>
+  </dialog>
+  <input type="file" id="imageInput" accept="image/*" hidden />
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden>
+    <span id="toastMsg"></span><button type="button" id="toastUndo">Hoàn tác</button>
+  </div>
+
+    <script src="js/i18n.js"></script>
+  <dialog class="acc-dlg" id="accDlg" aria-labelledby="accTitle">
+    <h2 id="accTitle"></h2>
+    <form id="accForm" novalidate>
+      <label id="accUserRow">Email<input id="accUser" type="email" autocomplete="username" /></label>
+      <label id="accOldRow">Mật khẩu hiện tại<input id="accOld" type="password" autocomplete="current-password" /></label>
+      <label id="accPwRow"><span id="accPwLabel"></span><input id="accPw" type="password" /></label>
+      <label id="accPw2Row">Nhập lại mật khẩu<input id="accPw2" type="password" autocomplete="new-password" /></label>
+      <label class="acc-check" id="accClaimRow"><input type="checkbox" id="accClaim" checked /><span>Chuyển dữ liệu đang có vào tài khoản này</span></label>
+      <label class="acc-check" id="accRememberRow"><input type="checkbox" id="accRemember" checked /><span>Ghi nhớ đăng nhập</span></label>
+      <p class="acc-error" id="accError" role="alert"></p>
+      <button class="add-btn" id="accSubmit" type="submit"></button>
+      <button class="btn" id="accForgot" type="button">Quên mật khẩu?</button>
+      <button class="btn" id="accSwitch" type="button"></button>
+      <button class="btn" id="accClose" type="button"></button>
+    </form>
+    <p class="acc-note">Dữ liệu được đồng bộ qua Firebase giữa các máy đăng nhập cùng tài khoản.</p>
+  </dialog>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="js/firebase-config.js"></script>
+    <script src="js/firebase-sync.js"></script>
+    <script src="js/app.js"></script>
+  <script src="js/gamification.js"></script>
+</body>
+</html>
