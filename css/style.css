@@ -976,3 +976,72 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 .acc-dlg .add-btn { height: 40px; }
 .acc-error { min-height: 1.2em; margin: 0; font-size: 13px; color: var(--danger, #d9534f); }
 .acc-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
+
+/* ===== Thanh công cụ (máy tính, máy tính bảng): mọi ngôn ngữ cùng một vị trí ===== */
+@media screen and (min-width: 641px) {
+  .header > h1 { flex: 1 1 160px; min-width: 0; text-wrap: balance; }
+  .header-actions { margin-left: auto; justify-content: flex-end; }
+}
+/* Màn hình hẹp hơn: ngôn ngữ nào cũng xếp tiêu đề một hàng, thanh công cụ một hàng */
+@media screen and (min-width: 641px) and (max-width: 1149px) {
+  .header > h1 { flex-basis: 100%; }
+}
+
+/* ===== Điện thoại ===== */
+@media screen and (max-width: 640px) {
+  .header { gap: 10px; }
+  .header > h1 { width: 100%; }
+  .header-actions { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .header-actions > .focus { grid-column: span 4; justify-content: space-between; min-width: 0; }
+  .header-actions > #todayBtn { grid-column: span 2; }
+  .header-actions > .menu-wrap { grid-column: span 2; min-width: 0; }
+  .header-actions > #todayBtn, .header-actions > .menu-wrap > .btn { width: 100%; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Chữ 16px để iPhone không tự phóng to khi chạm vào ô nhập */
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea, .note-input { font-size: 16px !important; }
+
+  /* Biểu mẫu chia hai cột, nút thêm rộng cả hàng */
+  .task-form, #mvForm, #cardForm, #subjForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :is(.task-form, #mvForm, #cardForm, #subjForm) > * { width: 100%; min-width: 0; max-width: none; }
+  :is(.task-form, #mvForm, #cardForm, #subjForm) > .add-btn { grid-column: 1 / -1; min-height: 42px; }
+  #taskInput, #cardForm > .task-input, #subjName, #mvAmount { grid-column: 1 / -1; }
+
+  /* Chữ dài (tiếng Nga, giao diện Game) không được đẩy khung rộng hơn màn hình */
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .layout > * { min-width: 0; }
+
+  /* Đầu khung ghi chú: ngày một dòng riêng */
+  .editor-head { flex-wrap: wrap; }
+  .editor-head .selected-date { flex: 1 1 100%; }
+  .editor-head .head-actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .editor-head .head-actions .btn { white-space: nowrap; }
+  .save-status { margin-right: auto; }
+
+  /* Việc cần làm: tên việc ở hàng trên, giờ và nút ở hàng dưới */
+  .task-item { flex-wrap: wrap; }
+  .task-item > .task-text { order: 1; flex: 1 1 calc(100% - 32px); font-size: 14px; }
+  .task-item > .tm { order: 2; }
+  .task-item > button { order: 3; min-width: 40px; min-height: 36px; }
+  .task-item > button[data-sub-open] { margin-left: auto; }
+  .task-item > :not(input[type=checkbox], .tm, .task-text, button) { order: 4; }
+
+  /* Chi tiêu: số tiền lớn không tràn màn hình */
+  .mv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mv-sum > * { min-width: 0; overflow-wrap: anywhere; }
+  .mv-sum > :last-child { grid-column: 1 / -1; }
+
+  /* Thẻ ghi nhớ: tên bộ chiếm trọn hàng đầu */
+  .fc-group summary .fc-name { flex: 1 1 60%; }
+  .fc-group summary .btn { flex: 1 1 auto; }
+
+  /* Thói quen: tên ở trên, các ngày ở dưới */
+  #habitList { container-type: inline-size; }
+  #habitList .hb-row { grid-template-columns: repeat(var(--n), 32px) 36px; row-gap: 6px; }
+  #habitList .hb-row > :first-child { grid-column: 1 / -1; width: 100cqw; }
+  #habitList .hb-head > :first-child { display: none; }
+  #habitList .hb-row .hb { width: 32px; height: 32px; }
+}
+
+@media screen and (max-width: 640px) and (pointer: coarse) {
+  .fmt, .delete-btn { min-width: 36px; min-height: 36px; }
+}
