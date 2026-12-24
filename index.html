@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="light dark" />
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#13161b" media="(prefers-color-scheme: dark)" />
-  <title>DAYORA — Your days, your rhythm</title>
+  <title>YARUKI — Your days, your rhythm</title>
     <link rel="stylesheet" href="css/style.css" />
 
 
@@ -84,7 +84,7 @@
     </header>
     <nav class="tabs" aria-label="Các trang">
       <a class="tab" href="#dashboard">Tổng quan</a><a class="tab" href="#lich">Lịch</a><a class="tab" href="#thoi-quen">Thói quen</a><a class="tab" href="#the-ghi-nho">Thẻ ghi nhớ</a>
-      <a class="tab" href="#so-ghi-chep">Sổ ghi chép</a><a class="tab" href="#chi-tieu">Chi tiêu</a><a class="tab" href="#hoc-tap">Học tập</a><a class="tab" href="#bao-cao">Báo cáo</a><a class="tab" href="#cong-cu">Công cụ</a><a class="tab" href="#chat">Chat chung</a>
+      <a class="tab" href="#so-ghi-chep">Sổ ghi chép</a><a class="tab" href="#chi-tieu">Chi tiêu</a><a class="tab" href="#hoc-tap">Học tập</a><a class="tab" href="#bao-cao">Báo cáo</a><a class="tab" href="#cong-cu">Công cụ</a><a class="tab" href="#chat">Thông báo</a>
     </nav>
 
     <section class="card mod" id="page-cong-cu" hidden aria-label="Công cụ">
@@ -346,22 +346,17 @@
         <p class="hint">Biểu mẫu sẽ mở ứng dụng email trên thiết bị của bạn. Nếu có ảnh chụp lỗi, hãy đính kèm trong email trước khi gửi.</p>
       </form>
     </section>
-    <section class="card mod" id="page-chat" hidden aria-label="Chat chung">
-      <h2>💬 Chat chung</h2>
-      <p class="hint">Mọi người đã đăng nhập đều đọc được tin nhắn. Đừng gửi mật khẩu hay thông tin riêng tư.</p>
-      <div id="chatGuest" hidden><p>Đăng nhập để tham gia chat.</p><button class="add-btn" id="chatLogin" type="button">Đăng nhập / Đăng ký</button></div>
+    <section class="card mod" id="page-chat" hidden aria-label="Bảng thông báo">
+      <h2>📢 Bảng thông báo</h2>
+      <div id="chatGuest" hidden><p>Đăng nhập để xem thông báo.</p><button class="add-btn" id="chatLogin" type="button">Đăng nhập / Đăng ký</button></div>
       <div id="chatRoom" hidden>
-        <ul id="chatList" aria-live="polite"></ul>
-        <p id="chatStatus" role="status"></p>
-        <div id="chatReply" hidden>
-          <div><small>Đang trả lời</small> <small class="chat-who" id="chatReplyName"></small><p class="chat-text" id="chatReplyText"></p></div>
-          <button class="delete-btn" id="chatReplyCancel" type="button" aria-label="Hủy trả lời">×</button>
-        </div>
-        <form id="chatForm" autocomplete="off">
-          <input class="task-input" id="chatName" maxlength="30" required placeholder="Biệt danh của bạn" aria-label="Biệt danh của bạn" />
-          <input class="task-input" id="chatInput" maxlength="500" required placeholder="Nhập tin nhắn…" aria-label="Nhập tin nhắn…" />
-          <button class="add-btn" type="submit">Gửi</button>
+        <form id="annForm" hidden>
+          <input class="task-input" id="annTitle" maxlength="120" placeholder="Tiêu đề thông báo" aria-label="Tiêu đề thông báo" autocomplete="off" />
+          <div class="note-box" id="annBox"><div class="note-input" id="annBody" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Nội dung thông báo" data-placeholder="Nội dung thông báo…"></div></div>
+          <button class="add-btn" id="annSend" type="submit">Đăng thông báo</button>
         </form>
+        <p id="chatStatus" role="status"></p>
+        <ul id="annList" aria-live="polite"></ul>
       </div>
     </section>
     <footer class="copyright">© 2027 by danghuuduy</footer>

@@ -1094,7 +1094,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
           `${document.documentElement.lang} | ${document.documentElement.dataset.style || 'plain'} | ${innerWidth}x${innerHeight}`,
           navigator.userAgent].join('\r\n');
         const link = document.createElement('a');
-        link.href = `mailto:huuduydang2206@gmail.com?subject=${encodeURIComponent(`${I18N.t('[DAYORA] Báo lỗi')} - ${name}`)}&body=${encodeURIComponent(body)}`;
+        link.href = `mailto:huuduydang2206@gmail.com?subject=${encodeURIComponent(`${I18N.t('[YARUKI] Báo lỗi')} - ${name}`)}&body=${encodeURIComponent(body)}`;
         link.click();
       });
       $('helpClose').addEventListener('click', () => $('helpDlg').close());
@@ -1970,15 +1970,15 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
 
 /* ---------- Chèn link và ảnh (ghi chú lịch + Sổ ghi chép) ---------- */
       let insertAt = null; // Ô đang chèn: { area, range, id, inNotebook }
-      function beginInsert(inNotebook) {
-        const area = inNotebook ? $('nbBody') : noteEditor;
-        const range = inNotebook ? nbRange : savedNoteRange;
-        insertAt = { area, inNotebook, id: inNotebook ? nbId : selKey(), range: range && area.contains(range.commonAncestorContainer) ? range.cloneRange() : null };
+      function beginInsert(inNotebook, extra) {
+        const area = extra ? extra.area : inNotebook ? $('nbBody') : noteEditor;
+        const range = extra ? extra.range : inNotebook ? nbRange : savedNoteRange;
+        insertAt = { area, inNotebook, extra, id: extra ? null : inNotebook ? nbId : selKey(), range: range && area.contains(range.commonAncestorContainer) ? range.cloneRange() : null };
       }
       function insertHtml(html) {
         const target = insertAt;
         // Đã chuyển sang ngày / ghi chép khác trong lúc chờ thì bỏ qua, tránh chèn nhầm chỗ
-        if (!target || target.id !== (target.inNotebook ? nbId : selKey())) return;
+        if (!target || (!target.extra && target.id !== (target.inNotebook ? nbId : selKey()))) return;
         target.area.focus();
         const selection = window.getSelection();
         let range = target.range;
@@ -1986,6 +1986,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         selection.removeAllRanges(); selection.addRange(range);
         document.execCommand('insertHTML', false, html);
         if (selection.rangeCount) target.range = selection.getRangeAt(0).cloneRange();
+        if (target.extra) return;
         if (target.inNotebook) saveNotebook(); else saveNote();
       }
       function cleanUrl(value) {
@@ -2056,6 +2057,49 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
           if (button.dataset.insert === 'link') openLinkDialog(); else $('imageInput').click();
         });
       });
+      // Trình soạn thảo dùng chung cho nơi khác (bảng thông báo): cùng thanh công cụ với ghi chú
+      window.RICH_EDITOR = {
+        clean: sanitizeNoteHtml,
+        attach(box, area) {
+          const tools = document.querySelector('.editor .note-toolbar').cloneNode(true);
+          tools.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+          tools.querySelectorAll('[data-command]').forEach((el) => { el.dataset.cmd = el.dataset.command; el.removeAttribute('data-command'); el.classList.remove('active'); });
+          box.prepend(tools);
+          const pops = [...tools.querySelectorAll('.pop')], extra = { area, range: null };
+          const close = () => pops.forEach((p) => { p.hidden = true; });
+          close();
+          document.addEventListener('selectionchange', () => {
+            const sel = window.getSelection();
+            if (sel.rangeCount && area.contains(sel.anchorNode)) extra.range = sel.getRangeAt(0).cloneRange();
+          });
+          const run = (command, value) => {
+            area.focus();
+            if (extra.range && area.contains(extra.range.commonAncestorContainer)) { const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(extra.range); }
+            if (!document.execCommand(command, false, value ?? null) && command === 'hiliteColor') document.execCommand('backColor', false, value);
+          };
+          const colorOf = (el) => (pops.indexOf(el.closest('.pop')) ? 'hiliteColor' : 'foreColor');
+          tools.addEventListener('mousedown', (event) => { if (!event.target.closest('input')) event.preventDefault(); });
+          tools.addEventListener('click', (event) => {
+            const tile = event.target.closest('[data-c]'), button = event.target.closest('button');
+            if (tile) { run(colorOf(tile), tile.dataset.c); close(); }
+            else if (button?.dataset.cmd) run(button.dataset.cmd);
+            else if (button?.dataset.insert) { beginInsert(false, extra); if (button.dataset.insert === 'link') openLinkDialog(); else $('imageInput').click(); }
+            else if (button?.hasAttribute('aria-haspopup')) { const pop = button.nextElementSibling, open = pop.hidden; close(); pop.hidden = !open; }
+          });
+          tools.addEventListener('input', (event) => run(colorOf(event.target), event.target.value));
+          document.addEventListener('mousedown', (event) => { if (!tools.contains(event.target)) close(); });
+          const take = (event) => {
+            const data = event.clipboardData || event.dataTransfer;
+            const file = [...(data?.files || [])].find((f) => f.type.startsWith('image/'));
+            if (file) { event.preventDefault(); beginInsert(false, extra); addImage(file); return; }
+            event.preventDefault(); // chỉ dán/thả chữ thuần
+            document.execCommand('insertText', false, data.getData('text/plain'));
+          };
+          area.addEventListener('paste', take);
+          area.addEventListener('drop', take);
+        },
+      };
+
       // Dán hoặc kéo thả ảnh trực tiếp vào ô ghi chú
       [[noteEditor, false], [$('nbBody'), true]].forEach(([area, inNotebook]) => {
         const take = (event, data) => {
