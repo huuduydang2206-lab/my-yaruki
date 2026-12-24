@@ -12,7 +12,7 @@
       --danger: #e8827a; --weekend: #191d24; --outside: #161a20; --shadow: none;
     }
     /* Chữ trên nền highlight sáng luôn phải tối để dễ đọc */
-    :root[data-theme="dark"] .note-input [style*="background-color"], :root[data-theme="dark"] .day-note [style*="background-color"] { color: #232833; }
+    :root[data-theme="dark"] .note-input [style*="background-color"], :root[data-theme="dark"] .day-note [style*="background-color"], :root[data-theme="dark"] .ann-body [style*="background-color"] { color: #232833; }
     [hidden] { display: none !important; }
     * { box-sizing: border-box; }
     body {
@@ -1054,29 +1054,22 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 #bugForm .add-btn { justify-self: start; min-height: 42px; padding: 0 20px; }
 @media screen and (max-width: 640px) { #bugForm .add-btn { justify-self: stretch; } }
 
-/* ===== Chat chung ===== */
-#chatList { display: flex; flex-direction: column; gap: 8px; height: min(55dvh, 520px); min-height: 240px; overflow-y: auto; margin: 0; padding: 10px; list-style: none; border: 1px solid var(--line); border-radius: 10px; }
-.chat-msg { position: relative; align-self: flex-start; flex: none; max-width: 85%; min-width: 0; padding: 7px 12px; border: 1px solid var(--line); border-radius: 10px; touch-action: pan-y; }
-.chat-msg.mine { align-self: flex-end; border-color: var(--accent, currentColor); }
-.chat-who { display: block; font-size: 11px; opacity: .7; overflow-wrap: anywhere; }
-.chat-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-acts { display: flex; justify-content: flex-end; gap: 4px; }
-.chat-acts button { min-height: 28px; padding: 2px 6px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; opacity: .7; cursor: pointer; }
-.chat-quote { display: block; width: 100%; margin: 3px 0 5px; padding: 3px 8px; border: 0; border-left: 3px solid var(--accent, currentColor); border-radius: 4px; background: var(--accent-soft, transparent); color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
-.chat-quote .chat-who { font-weight: 700; }
-.chat-quote .chat-text, #chatReplyText { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.chat-msg.flash { animation: chat-flash 1.2s ease; }
-@keyframes chat-flash { 30% { background: var(--accent-soft, #ffd43b55); } }
-#chatReply { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 6px 10px; border-left: 3px solid var(--accent, currentColor); }
-#chatReply[hidden] { display: none; }
-#chatReply > div { flex: 1; min-width: 0; }
-#chatReply small.chat-who { display: inline; font-weight: 700; }
+/* ===== Bảng thông báo ===== */
+#annForm { display: grid; gap: 8px; margin-bottom: 16px; }
+#annForm[hidden] { display: none; }
+#annForm .add-btn { justify-self: end; min-height: 40px; padding: 0 20px; }
 #chatStatus { margin: 8px 0; font-weight: 650; }
-#chatStatus:empty { visibility: hidden; margin: 4px 0; }
-#chatForm { display: grid; grid-template-columns: minmax(100px, 180px) minmax(0, 1fr) auto; gap: 8px; }
-#chatForm .task-input { width: 100%; min-width: 0; }
-#chatForm .add-btn { padding: 0 18px; min-height: 40px; }
-@media screen and (max-width: 640px) {
-  #chatForm { grid-template-columns: minmax(0, 1fr) auto; }
-  #chatName { grid-column: 1 / -1; }
-}
+#chatStatus:empty { display: none; }
+#annList { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.ann { padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--accent, currentColor); border-radius: 8px; }
+.ann-title { margin: 0 0 2px; font-size: 16px; overflow-wrap: anywhere; }
+.ann-time { display: block; margin-bottom: 8px; opacity: .7; font-size: 12px; }
+.ann-body { line-height: 1.55; overflow-wrap: anywhere; white-space: pre-wrap; }
+.ann-body p, .ann-body div { margin: 0; }
+.ann-body ul, .ann-body ol { margin: 0; padding-left: 22px; }
+.ann-body a { color: var(--accent-fg); text-decoration: underline; }
+.ann-body img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 10px; }
+.ann-body table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.ann-body td, .ann-body th { border: 1px solid var(--muted); padding: 0 6px; vertical-align: top; }
+.ann .delete-btn { float: right; }
+@media screen and (max-width: 640px) { #annForm .add-btn { justify-self: stretch; } }
