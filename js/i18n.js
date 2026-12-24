@@ -478,7 +478,16 @@ Chưa có hoạt động nào.|No activity yet.|活動はまだありません�
 🐞 Báo lỗi|🐞 Report a bug|🐞 不具合を報告|🐞 反馈问题|🐞 Сообщить об ошибке
 [DAYORA] Báo lỗi|[DAYORA] Bug report|[DAYORA] 不具合の報告|[DAYORA] 问题反馈|[DAYORA] Сообщение об ошибке
 Mô tả lỗi:|Describe the problem:|問題の内容：|问题描述：|Описание проблемы:
-(Đính kèm ảnh chụp màn hình vào email này nếu có)|(Attach screenshots to this email if you have any)|（スクリーンショットがあれば添付してください）|（如有截图，请添加到邮件附件）|(Приложите скриншоты к письму, если есть)`.split('\n').forEach((row) => {
+(Đính kèm ảnh chụp màn hình vào email này nếu có)|(Attach screenshots to this email if you have any)|（スクリーンショットがあれば添付してください）|（如有截图，请添加到邮件附件）|(Приложите скриншоты к письму, если есть)
+Báo lỗi|Report a bug|不具合の報告|反馈问题|Сообщить об ошибке
+Điền biểu mẫu để soạn email báo lỗi gửi cho người phát triển.|Fill in the form to draft a bug report email to the developer.|フォームに入力すると、開発者宛ての不具合報告メールを作成します。|填写表单，生成发给开发者的问题反馈邮件。|Заполните форму, чтобы составить письмо разработчику об ошибке.
+Tên của bạn|Your name|お名前|您的姓名|Ваше имя
+Email của bạn|Your email|メールアドレス|您的邮箱|Ваш email
+Mô tả lỗi|Description|問題の内容|问题描述|Описание ошибки
+Bạn gặp lỗi gì, khi đang làm gì?|What went wrong, and what were you doing?|何が起きましたか？何をしていましたか？|出现了什么问题？当时在做什么？|Что пошло не так и что вы делали?
+Soạn email ↗|Write email ↗|メールを作成 ↗|撰写邮件 ↗|Составить письмо ↗
+Biểu mẫu sẽ mở ứng dụng email trên thiết bị của bạn. Nếu có ảnh chụp lỗi, hãy đính kèm trong email trước khi gửi.|This opens the email app on your device. If you have screenshots, attach them to the email before sending.|端末のメールアプリが開きます。スクリーンショットがある場合は、送信前に添付してください。|将打开您设备上的邮件应用。如有截图，请在发送前添加到附件。|Откроется почтовое приложение. Если есть скриншоты, приложите их к письму перед отправкой.
+Tên:|Name:|名前：|姓名：|Имя:`.split('\n').forEach((row) => {
         const [vi, en, ja, zh, ru] = row.split('|');
         if (!vi.includes('{}')) { exact.set(vi, { en, ja, zh, ru }); return; }
         const re = new RegExp('^' + vi.split('{}').map((p) => p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('(.+?)') + '$');

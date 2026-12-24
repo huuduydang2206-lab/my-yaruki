@@ -64,7 +64,7 @@
           <div class="menu" id="moreMenu" hidden>
             <button class="btn ghost menu-item" id="exportBtn" type="button" title="Tải file sao lưu (.json)">⬇ Download .json</button>
             <button class="btn ghost menu-item" id="importBtn" type="button" title="Khôi phục từ file sao lưu">⬆ Upload .json</button>
-            <a class="btn ghost menu-item" id="bugBtn" href="mailto:huuduydang2206@gmail.com">🐞 Báo lỗi</a>
+            <button class="btn ghost menu-item" id="bugBtn" type="button">🐞 Báo lỗi</button>
             <button class="btn ghost menu-item" id="printBtn" type="button" title="In lịch tháng / lưu thành PDF">🖨 In / lưu PDF</button>
             <button class="btn ghost menu-item" id="helpBtn" type="button">⌨ Phím tắt &amp; mẹo ( ? )</button>
           </div>
@@ -334,6 +334,17 @@
         <button class="add-btn" type="submit">Thêm môn</button>
       </form>
       <div class="subj-grid" id="subjList"></div>
+    </section>
+    <section class="card mod" id="page-bao-loi" hidden aria-label="Báo lỗi">
+      <h2>🐞 Báo lỗi</h2>
+      <p class="hint">Điền biểu mẫu để soạn email báo lỗi gửi cho người phát triển.</p>
+      <form id="bugForm">
+        <label>Tên của bạn<input class="task-input" id="bugName" autocomplete="name" maxlength="80" required placeholder="Tên của bạn" /></label>
+        <label>Email của bạn<input class="task-input" id="bugEmail" type="email" autocomplete="email" maxlength="100" required placeholder="you@example.com" /></label>
+        <label>Mô tả lỗi<textarea class="task-input" id="bugDesc" rows="6" maxlength="1500" required placeholder="Bạn gặp lỗi gì, khi đang làm gì?"></textarea></label>
+        <button class="add-btn" type="submit">Soạn email ↗</button>
+        <p class="hint">Biểu mẫu sẽ mở ứng dụng email trên thiết bị của bạn. Nếu có ảnh chụp lỗi, hãy đính kèm trong email trước khi gửi.</p>
+      </form>
     </section>
     <footer class="copyright">© 2027 by danghuuduy</footer>
   </main>

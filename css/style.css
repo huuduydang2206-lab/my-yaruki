@@ -1046,5 +1046,10 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
   .fmt, .delete-btn { min-width: 36px; min-height: 36px; }
 }
 
-/* Mục Báo lỗi là liên kết mở email, trình bày giống các nút trong menu */
-.menu a.menu-item { display: flex; align-items: center; box-sizing: border-box; min-height: 36px; text-decoration: none; }
+/* ===== Trang Báo lỗi ===== */
+#bugForm { display: grid; gap: 12px; max-width: 640px; }
+#bugForm label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 650; }
+#bugForm .task-input { width: 100%; flex: none; font: inherit; font-weight: 400; color: var(--text); }
+#bugForm textarea { resize: vertical; min-height: 130px; }
+#bugForm .add-btn { justify-self: start; min-height: 42px; padding: 0 20px; }
+@media screen and (max-width: 640px) { #bugForm .add-btn { justify-self: stretch; } }

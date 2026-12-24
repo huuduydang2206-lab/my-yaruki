@@ -1084,13 +1084,18 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenus(); });
       $('moreMenu').addEventListener('click', (event) => { if (event.target.closest('button')) closeMenus(); });
       $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
-      // Báo lỗi: mở ứng dụng email, điền sẵn người nhận, tiêu đề và mẫu nội dung
-      $('bugBtn').addEventListener('click', () => {
-        const body = [I18N.t('Mô tả lỗi:'), '', '', I18N.t('(Đính kèm ảnh chụp màn hình vào email này nếu có)'), '', '---',
-          `${location.hash || '#lich'} | ${document.documentElement.lang} | ${document.documentElement.dataset.style || 'plain'} | ${innerWidth}x${innerHeight}`,
+      // Báo lỗi: điền biểu mẫu rồi mở ứng dụng email đã soạn sẵn
+      $('bugBtn').addEventListener('click', () => { location.hash = 'bao-loi'; });
+      $('bugForm').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const name = $('bugName').value.trim(), email = $('bugEmail').value.trim(), text = $('bugDesc').value.trim();
+        if (!name || !text) return;
+        const body = [`${I18N.t('Tên:')} ${name}`, `Email: ${email}`, '', I18N.t('Mô tả lỗi:'), text.replace(/\r?\n/g, '\r\n'), '', '---',
+          `${document.documentElement.lang} | ${document.documentElement.dataset.style || 'plain'} | ${innerWidth}x${innerHeight}`,
           navigator.userAgent].join('\r\n');
-        $('bugBtn').href = `mailto:huuduydang2206@gmail.com?subject=${encodeURIComponent(I18N.t('[DAYORA] Báo lỗi'))}&body=${encodeURIComponent(body)}`;
-        setTimeout(closeMenus); // đóng menu sau khi trình duyệt đã mở liên kết
+        const link = document.createElement('a');
+        link.href = `mailto:huuduydang2206@gmail.com?subject=${encodeURIComponent(`${I18N.t('[DAYORA] Báo lỗi')} - ${name}`)}&body=${encodeURIComponent(body)}`;
+        link.click();
       });
       $('helpClose').addEventListener('click', () => $('helpDlg').close());
       $('backTop').addEventListener('click', () => document.querySelector('.calendar').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -2381,7 +2386,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
       $('rpPrev').addEventListener('click', () => { rpOffset--; renderReport(); });
       $('rpNext').addEventListener('click', () => { rpOffset++; renderReport(); });
 
-      const PAGES = ['bao-cao', 'dashboard', 'lich', 'thoi-quen', 'the-ghi-nho', 'so-ghi-chep', 'chi-tieu', 'hoc-tap', 'cong-cu'];
+      const PAGES = ['bao-cao', 'dashboard', 'lich', 'thoi-quen', 'the-ghi-nho', 'so-ghi-chep', 'chi-tieu', 'hoc-tap', 'cong-cu', 'bao-loi'];
       const PAGE_RENDER = { 'bao-cao': renderReport, dashboard: renderDashboard, 'thoi-quen': renderHabits, 'the-ghi-nho': renderCards, 'so-ghi-chep': () => renderNotes(), 'chi-tieu': renderMoney, 'hoc-tap': renderStudy };
       let currentPage = 'lich';
       function route() {
