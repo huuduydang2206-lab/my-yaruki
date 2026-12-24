@@ -487,7 +487,25 @@ Mô tả lỗi|Description|問題の内容|问题描述|Описание оши�
 Bạn gặp lỗi gì, khi đang làm gì?|What went wrong, and what were you doing?|何が起きましたか？何をしていましたか？|出现了什么问题？当时在做什么？|Что пошло не так и что вы делали?
 Soạn email ↗|Write email ↗|メールを作成 ↗|撰写邮件 ↗|Составить письмо ↗
 Biểu mẫu sẽ mở ứng dụng email trên thiết bị của bạn. Nếu có ảnh chụp lỗi, hãy đính kèm trong email trước khi gửi.|This opens the email app on your device. If you have screenshots, attach them to the email before sending.|端末のメールアプリが開きます。スクリーンショットがある場合は、送信前に添付してください。|将打开您设备上的邮件应用。如有截图，请在发送前添加到附件。|Откроется почтовое приложение. Если есть скриншоты, приложите их к письму перед отправкой.
-Tên:|Name:|名前：|姓名：|Имя:`.split('\n').forEach((row) => {
+Tên:|Name:|名前：|姓名：|Имя:
+Chat chung|Group chat|みんなのチャット|公共聊天|Общий чат
+💬 Chat chung|💬 Group chat|💬 みんなのチャット|💬 公共聊天|💬 Общий чат
+Mọi người đã đăng nhập đều đọc được tin nhắn. Đừng gửi mật khẩu hay thông tin riêng tư.|Everyone who is signed in can read these messages. Don’t share passwords or private details.|ログインした全員がメッセージを読めます。パスワードや個人情報は送らないでください。|所有已登录用户都能看到消息。请勿发送密码或隐私信息。|Сообщения видят все, кто вошёл. Не отправляйте пароли и личные данные.
+Đăng nhập để tham gia chat.|Log in to join the chat.|チャットに参加するにはログインしてください。|登录后即可参与聊天。|Войдите, чтобы участвовать в чате.
+Đăng nhập / Đăng ký|Log in / Sign up|ログイン / 登録|登录 / 注册|Войти / Регистрация
+Biệt danh của bạn|Your nickname|ニックネーム|您的昵称|Ваш псевдоним
+Nhập tin nhắn…|Type a message…|メッセージを入力…|输入消息…|Введите сообщение…
+Gửi|Send|送信|发送|Отправить
+Chưa có tin nhắn nào. Hãy nói xin chào!|No messages yet. Say hello!|まだメッセージはありません。挨拶しましょう！|还没有消息，打个招呼吧！|Сообщений пока нет. Поздоровайтесь!
+Không tải được chat. Kiểm tra mạng và Firestore Rules.|Couldn’t load the chat. Check your connection and Firestore Rules.|チャットを読み込めません。接続と Firestore のルールを確認してください。|无法加载聊天，请检查网络和 Firestore 规则。|Чат не загрузился. Проверьте сеть и правила Firestore.
+Chưa gửi được, hãy thử lại.|Couldn’t send. Try again.|送信できませんでした。もう一度お試しください。|发送失败，请重试。|Не отправлено. Повторите.
+Bạn gửi hơi nhanh, đợi vài giây nhé.|You’re sending too fast. Wait a few seconds.|送信が早すぎます。数秒お待ちください。|发送太快了，请稍等几秒。|Слишком часто. Подождите несколько секунд.
+Xóa tin nhắn này?|Delete this message?|このメッセージを削除しますか？|删除这条消息？|Удалить это сообщение?
+Xóa tin nhắn|Delete message|メッセージを削除|删除消息|Удалить сообщение
+↩ Trả lời|↩ Reply|↩ 返信|↩ 回复|↩ Ответить
+Đang trả lời|Replying to|返信先|正在回复|Ответ на
+Hủy trả lời|Cancel reply|返信をキャンセル|取消回复|Отменить ответ
+Tin nhắn đã xóa hoặc quá cũ|Message deleted or too old|削除されたか古いメッセージです|消息已删除或过旧|Сообщение удалено или слишком старое`.split('\n').forEach((row) => {
         const [vi, en, ja, zh, ru] = row.split('|');
         if (!vi.includes('{}')) { exact.set(vi, { en, ja, zh, ru }); return; }
         const re = new RegExp('^' + vi.split('{}').map((p) => p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('(.+?)') + '$');
@@ -506,7 +524,7 @@ Tên:|Name:|名前：|姓名：|Имя:`.split('\n').forEach((row) => {
         return out === undefined ? text : text.match(/^\s*/)[0] + out + text.match(/\s*$/)[0];
       }
       // Nội dung do người dùng nhập thì giữ nguyên, không dịch
-      const USER = '.acc-name[data-user], .fc-name, .fc-side, #noteInput, #nbBody, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, script, style';
+      const USER = '.acc-name[data-user], .fc-name, .fc-side, #noteInput, #nbBody, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
       function apply(node, key, current, write) {
         const saved = memo.get(node) || {};
         memo.set(node, saved);

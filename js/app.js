@@ -2386,7 +2386,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
       $('rpPrev').addEventListener('click', () => { rpOffset--; renderReport(); });
       $('rpNext').addEventListener('click', () => { rpOffset++; renderReport(); });
 
-      const PAGES = ['bao-cao', 'dashboard', 'lich', 'thoi-quen', 'the-ghi-nho', 'so-ghi-chep', 'chi-tieu', 'hoc-tap', 'cong-cu', 'bao-loi'];
+      const PAGES = ['bao-cao', 'dashboard', 'lich', 'thoi-quen', 'the-ghi-nho', 'so-ghi-chep', 'chi-tieu', 'hoc-tap', 'cong-cu', 'bao-loi', 'chat'];
       const PAGE_RENDER = { 'bao-cao': renderReport, dashboard: renderDashboard, 'thoi-quen': renderHabits, 'the-ghi-nho': renderCards, 'so-ghi-chep': () => renderNotes(), 'chi-tieu': renderMoney, 'hoc-tap': renderStudy };
       let currentPage = 'lich';
       function route() {

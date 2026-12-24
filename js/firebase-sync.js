@@ -285,5 +285,5 @@
         setTimeout(() => show('login'), 0);
       }
 
-      return { key };
+      return { key, user, auth, store };
     })();
