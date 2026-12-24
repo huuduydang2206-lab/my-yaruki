@@ -1,4 +1,4 @@
-# DAYORA
+
 
 A personal productivity dashboard with calendar, tasks, habits, flashcards, notes, expenses, study tracking, reports, themes and Firebase account sync.
 
@@ -41,3 +41,4 @@ Never commit service-account JSON files, private keys, admin SDK credentials, pa
 ## Data compatibility
 
 The original localStorage key names and the order of application scripts have been preserved to avoid disrupting existing browser data and cross-device sync. Back up your data before making major changes.
+
