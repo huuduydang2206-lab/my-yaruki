@@ -1084,6 +1084,14 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenus(); });
       $('moreMenu').addEventListener('click', (event) => { if (event.target.closest('button')) closeMenus(); });
       $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
+      // Báo lỗi: mở ứng dụng email, điền sẵn người nhận, tiêu đề và mẫu nội dung
+      $('bugBtn').addEventListener('click', () => {
+        const body = [I18N.t('Mô tả lỗi:'), '', '', I18N.t('(Đính kèm ảnh chụp màn hình vào email này nếu có)'), '', '---',
+          `${location.hash || '#lich'} | ${document.documentElement.lang} | ${document.documentElement.dataset.style || 'plain'} | ${innerWidth}x${innerHeight}`,
+          navigator.userAgent].join('\r\n');
+        $('bugBtn').href = `mailto:huuduydang2206@gmail.com?subject=${encodeURIComponent(I18N.t('[DAYORA] Báo lỗi'))}&body=${encodeURIComponent(body)}`;
+        setTimeout(closeMenus); // đóng menu sau khi trình duyệt đã mở liên kết
+      });
       $('helpClose').addEventListener('click', () => $('helpDlg').close());
       $('backTop').addEventListener('click', () => document.querySelector('.calendar').scrollIntoView({ behavior: 'smooth', block: 'start' }));
 

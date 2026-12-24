@@ -474,7 +474,11 @@ Thu chi tháng này|This month’s money|今月の収支|本月收支|Финан
 Mục tiêu học trong tuần|Weekly study goals|今週の学習目標|本周学习目标|Цели учёбы на неделю
 Đặt số giờ mỗi tuần cho môn học để theo dõi.|Set weekly hours on a subject to track it.|科目に週の目標時間を設定してください。|为科目设置每周时数即可追踪。|Задайте часы в неделю для предмета.
 Hoạt động gần đây|Recent activity|最近の活動|最近动态|Недавняя активность
-Chưa có hoạt động nào.|No activity yet.|活動はまだありません。|暂无动态。|Активности пока нет.`.split('\n').forEach((row) => {
+Chưa có hoạt động nào.|No activity yet.|活動はまだありません。|暂无动态。|Активности пока нет.
+🐞 Báo lỗi|🐞 Report a bug|🐞 不具合を報告|🐞 反馈问题|🐞 Сообщить об ошибке
+[DAYORA] Báo lỗi|[DAYORA] Bug report|[DAYORA] 不具合の報告|[DAYORA] 问题反馈|[DAYORA] Сообщение об ошибке
+Mô tả lỗi:|Describe the problem:|問題の内容：|问题描述：|Описание проблемы:
+(Đính kèm ảnh chụp màn hình vào email này nếu có)|(Attach screenshots to this email if you have any)|（スクリーンショットがあれば添付してください）|（如有截图，请添加到邮件附件）|(Приложите скриншоты к письму, если есть)`.split('\n').forEach((row) => {
         const [vi, en, ja, zh, ru] = row.split('|');
         if (!vi.includes('{}')) { exact.set(vi, { en, ja, zh, ru }); return; }
         const re = new RegExp('^' + vi.split('{}').map((p) => p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('(.+?)') + '$');

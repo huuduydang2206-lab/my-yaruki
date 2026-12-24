@@ -1045,3 +1045,6 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 @media screen and (max-width: 640px) and (pointer: coarse) {
   .fmt, .delete-btn { min-width: 36px; min-height: 36px; }
 }
+
+/* Mục Báo lỗi là liên kết mở email, trình bày giống các nút trong menu */
+.menu a.menu-item { display: flex; align-items: center; box-sizing: border-box; min-height: 36px; text-decoration: none; }
