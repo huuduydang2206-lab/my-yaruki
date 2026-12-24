@@ -5,6 +5,7 @@ A personal productivity dashboard with calendar, tasks, habits, flashcards, note
 ## Project structure
 
 ```text
+DAYORA/
 ├── index.html
 ├── css/style.css
 ├── js/

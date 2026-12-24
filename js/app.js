@@ -2382,6 +2382,9 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         currentPage = PAGES.includes(wanted) ? wanted : 'lich';
         PAGES.forEach((page) => { $('page-' + page).hidden = page !== currentPage; });
         document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('on', tab.getAttribute('href') === '#' + currentPage));
+        // Điện thoại: cuộn thanh trang để mục đang mở luôn nằm trong tầm nhìn
+        const nav = document.querySelector('.tabs'), on = nav.querySelector('.tab.on');
+        if (on) { const a = on.getBoundingClientRect(), b = nav.getBoundingClientRect(); nav.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); }
         if (PAGE_RENDER[currentPage]) PAGE_RENDER[currentPage]();
         window.scrollTo({ top: 0 });
       }
