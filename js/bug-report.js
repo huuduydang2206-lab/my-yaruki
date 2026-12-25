@@ -1,6 +1,6 @@
-// Trang Báo lỗi: gửi mô tả và ảnh tới Google Apps Script (xem bug-report.gs)
+// Bug report page: sends the description and images to Google Apps Script (see bug-report.gs)
 (() => {
-  // Dán URL ứng dụng web (kết thúc bằng /exec) vào giữa hai dấu nháy
+  // Paste the web app URL (ending in /exec) between the quotes
   const ENDPOINT = '';
   const MAX = 3;
   const $ = (id) => document.getElementById(id);
@@ -13,7 +13,7 @@
     if (location.hash === '#bao-loi' && old !== 'bao-loi') { from = old || 'lich'; say(''); }
   });
 
-  // Thu nhỏ ảnh (cạnh dài tối đa 1600px) để gửi nhanh và không vượt giới hạn
+  // Shrink images (longest side max 1600px) for faster upload and to stay within limits
   function shrink(file) {
     return new Promise((resolve, reject) => {
       const url = URL.createObjectURL(file), img = new Image();
@@ -66,7 +66,7 @@
     const root = document.documentElement;
     const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 45000);
     try {
-      // Không đặt header để trình duyệt không gửi yêu cầu preflight (Apps Script không hỗ trợ)
+      // No headers, so the browser sends no preflight request (Apps Script doesn't support it)
       const res = await fetch(ENDPOINT, {
         method: 'POST', signal: stop.signal,
         body: JSON.stringify({
@@ -78,7 +78,7 @@
       $('bugForm').reset(); images = []; preview();
       say('Đã gửi báo lỗi. Cảm ơn bạn!');
     } catch {
-      say('Chưa gửi được. Kiểm tra mạng rồi thử lại.', true); // giữ nguyên nội dung đã nhập
+      say('Chưa gửi được. Kiểm tra mạng rồi thử lại.', true); // keep what was typed
     } finally {
       clearTimeout(timer); busy = false; $('bugSend').disabled = false;
     }

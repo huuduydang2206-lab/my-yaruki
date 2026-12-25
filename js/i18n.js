@@ -1,6 +1,6 @@
 const I18N = (() => {
       const exact = new Map(), patterns = [], memo = new WeakMap(), ATTRS = ['title', 'aria-label', 'placeholder', 'data-placeholder'];
-      let lang = 'vi';
+      let lang = 'en';
       String.raw`🔑 Đăng nhập / Đăng ký|🔑 Log in / Sign up|🔑 ログイン / 登録|🔑 登录 / 注册|🔑 Вход / Регистрация
 🔁 Đổi tài khoản|🔁 Switch account|🔁 アカウント切替|🔁 切换账号|🔁 Сменить аккаунт
 🔒 Đổi mật khẩu|🔒 Change password|🔒 パスワード変更|🔒 修改密码|🔒 Сменить пароль
@@ -501,13 +501,38 @@ Chưa có thông báo nào.|No announcements yet.|お知らせはまだありま
 Không tải được thông báo. Kiểm tra mạng và Firestore Rules.|Couldn’t load announcements. Check your connection and Firestore Rules.|お知らせを読み込めません。接続と Firestore のルールを確認してください。|无法加载公告，请检查网络和 Firestore 规则。|Не удалось загрузить объявления. Проверьте сеть и правила Firestore.
 Chưa đăng được, hãy thử lại.|Couldn’t publish. Try again.|投稿できませんでした。もう一度お試しください。|发布失败，请重试。|Не опубликовано. Повторите.
 Nội dung quá lớn, hãy bớt ảnh.|Too large. Remove some images.|内容が大きすぎます。画像を減らしてください。|内容过大，请减少图片。|Слишком большой объём. Уберите часть фото.
-Xóa thông báo này?|Delete this announcement?|このお知らせを削除しますか？|删除这条公告？|Удалить это объявление?`.split('\n').forEach((row) => {
+Xóa thông báo này?|Delete this announcement?|このお知らせを削除しますか？|删除这条公告？|Удалить это объявление?
+☁️ Có dữ liệu mới, sẽ cập nhật khi bạn gõ xong|☁️ New data, will update when you finish typing|☁️ 新しいデータは入力後に反映します|☁️ 有新数据，输入完成后更新|☁️ Есть новые данные, обновим после ввода
+☁️ Đang đồng bộ…|☁️ Syncing…|☁️ 同期中…|☁️ 同步中…|☁️ Синхронизация…
+✅ Đã đồng bộ|✅ Synced|✅ 同期済み|✅ 已同步|✅ Синхронизировано
+⚠️ Firestore từ chối: kiểm tra Rules|⚠️ Firestore refused: check Rules|⚠️ Firestore が拒否しました: Rules を確認|⚠️ Firestore 拒绝访问：请检查 Rules|⚠️ Отказ Firestore: проверьте Rules
+⚠️ Chưa đồng bộ được, sẽ thử lại|⚠️ Not synced yet, will retry|⚠️ 未同期、再試行します|⚠️ 尚未同步，将重试|⚠️ Не синхронизировано, повторим
+☁️ Đang kết nối…|☁️ Connecting…|☁️ 接続中…|☁️ 连接中…|☁️ Подключение…
+⚠️ Không tải được dữ liệu|⚠️ Could not load data|⚠️ データを読み込めません|⚠️ 无法加载数据|⚠️ Не удалось загрузить данные
+⚠️ Mất kết nối đồng bộ|⚠️ Sync connection lost|⚠️ 同期の接続が切れました|⚠️ 同步连接中断|⚠️ Связь синхронизации потеряна
+📴 Ngoại tuyến|📴 Offline|📴 オフライン|📴 离线|📴 Не в сети
+⚠️ Hãy đăng nhập lại để đồng bộ|⚠️ Sign in again to sync|⚠️ 同期するには再ログインしてください|⚠️ 请重新登录以同步|⚠️ Войдите снова для синхронизации
+Email này đã có tài khoản.|This email already has an account.|このメールは登録済みです。|该邮箱已注册。|Этот email уже зарегистрирован.
+Email không hợp lệ.|Invalid email.|メールアドレスが無効です。|邮箱无效。|Неверный email.
+Sai email hoặc mật khẩu.|Wrong email or password.|メールまたはパスワードが違います。|邮箱或密码错误。|Неверный email или пароль.
+Sai mật khẩu.|Wrong password.|パスワードが違います。|密码错误。|Неверный пароль.
+Mật khẩu quá yếu.|Password is too weak.|パスワードが弱すぎます。|密码强度太低。|Слишком слабый пароль.
+Thử quá nhiều lần, hãy đợi một lát.|Too many attempts, please wait a moment.|試行回数が多すぎます。少しお待ちください。|尝试次数过多，请稍候。|Слишком много попыток, подождите.
+Không có kết nối mạng.|No network connection.|ネットワークに接続できません。|没有网络连接。|Нет подключения к сети.
+Chưa bật Email/Password trong Firebase Console.|Email/Password is not enabled in Firebase Console.|Firebase Console で Email/Password が無効です。|Firebase Console 中未启用 Email/Password。|Email/Password не включён в Firebase Console.
+Không tải được Firebase. Hãy kiểm tra mạng rồi tải lại trang.|Could not load Firebase. Check your connection and reload.|Firebase を読み込めません。接続を確認して再読み込みしてください。|无法加载 Firebase。请检查网络后刷新。|Не удалось загрузить Firebase. Проверьте сеть и обновите страницу.
+Còn thay đổi chưa đồng bộ. Vẫn đăng xuất? (Bản trên máy này được giữ lại.)|Some changes are not synced. Sign out anyway? (The copy on this device is kept.)|未同期の変更があります。ログアウトしますか？（この端末のデータは残ります）|有未同步的更改。仍要退出吗？（本机数据会保留）|Есть несинхронизированные изменения. Всё равно выйти? (Копия на устройстве сохранится.)
+Không thực hiện được ({}).|Something went wrong ({}).|実行できませんでした（{}）。|操作失败（{}）。|Не удалось выполнить ({}).
+Nhập email trước rồi bấm lại.|Enter your email first, then try again.|先にメールを入力してください。|请先输入邮箱再点击。|Сначала введите email.
+Nếu email đã đăng ký, thư đặt lại mật khẩu sẽ được gửi.|If the email is registered, a reset message will be sent.|登録済みの場合、再設定メールを送ります。|如果邮箱已注册，将发送重置邮件。|Если email зарегистрирован, придёт письмо для сброса.
+Không gửi được thư.|Could not send the email.|メールを送信できませんでした。|邮件发送失败。|Не удалось отправить письмо.
+Quên mật khẩu?|Forgot password?|パスワードをお忘れですか？|忘记密码？|Забыли пароль?`.split('\n').forEach((row) => {
         const [vi, en, ja, zh, ru] = row.split('|');
         if (!vi.includes('{}')) { exact.set(vi, { en, ja, zh, ru }); return; }
         const re = new RegExp('^' + vi.split('{}').map((p) => p.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&')).join('(.+?)') + '$');
         patterns.push({ re, en, ja, zh, ru, size: vi.replace(/{}/g, '').length });
       });
-      patterns.sort((a, b) => b.size - a.size); // Mẫu cụ thể được ưu tiên
+      patterns.sort((a, b) => b.size - a.size); // More specific patterns take priority
       function t(text) {
         if (lang === 'vi') return text;
         const core = text.trim().normalize('NFC');
@@ -519,7 +544,7 @@ Xóa thông báo này?|Delete this announcement?|このお知らせを削除し�
         }
         return out === undefined ? text : text.match(/^\s*/)[0] + out + text.match(/\s*$/)[0];
       }
-      // Nội dung do người dùng nhập thì giữ nguyên, không dịch
+      // User-entered content is kept as is, never translated
       const USER = '.acc-name[data-user], .fc-name, .fc-side, #noteInput, #nbBody, #annBody, .ann-body, .ann-title, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
       function apply(node, key, current, write) {
         const saved = memo.get(node) || {};
@@ -545,6 +570,6 @@ Xóa thông báo này?|Delete this announcement?|このお知らせを削除し�
       return {
         t,
         locale: () => ({ vi: 'vi-VN', en: 'en-GB', ja: 'ja-JP', zh: 'zh-CN', ru: 'ru-RU' }[lang]),
-        set(next) { lang = ['vi', 'en', 'ja', 'zh', 'ru'].includes(next) ? next : 'vi'; document.documentElement.lang = lang; walk(document.body); },
+        set(next) { lang = ['vi', 'en', 'ja', 'zh', 'ru'].includes(next) ? next : 'en'; document.documentElement.lang = lang; walk(document.body); },
       };
     })();

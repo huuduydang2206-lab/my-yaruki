@@ -1,9 +1,9 @@
-// Bảng thông báo: ai đăng nhập cũng đọc được, chỉ ADMIN (có tài liệu admins/{uid}) được đăng và xóa.
-// Ẩn khung soạn chỉ là giao diện; quyền thật do firestore.rules quyết định.
+// Announcement board: any signed-in user can read; only ADMINs (with an admins/{uid} document) can post and delete.
+// Hiding the compose form is only UI; real permissions are enforced by firestore.rules.
 (() => {
   const { user, auth, store } = ACCOUNT;
   const $ = (id) => document.getElementById(id);
-  const MAX = 700000; // một tài liệu Firestore tối đa khoảng 1 MB
+  const MAX = 700000; // a Firestore document is at most about 1 MB
   let stop = null, admin = false, busy = false, docs = [];
   const say = (text) => { $('chatStatus').textContent = text; };
 
@@ -30,7 +30,7 @@
       time.className = 'ann-time';
       time.textContent = m.at ? m.at.toDate().toLocaleString(I18N.locale(), { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
       body.className = 'ann-body';
-      body.innerHTML = RICH_EDITOR.clean(m.html); // luôn lọc lại trước khi hiển thị
+      body.innerHTML = RICH_EDITOR.clean(m.html); // always sanitize again before displaying
       li.append(time, body);
       return li;
     }));
@@ -50,7 +50,7 @@
     stop = () => { if (unsub) unsub(); off(); stop = null; };
   }
 
-  // Chỉ kết nối khi đang mở trang, để đỡ tốn lượt đọc
+  // Connect only while the page is open, to save reads
   function route() {
     if (location.hash !== '#chat') { if (stop) stop(); return; }
     $('chatGuest').hidden = !!user;
@@ -71,7 +71,7 @@
       $('annForm').reset(); $('annBody').innerHTML = '';
     } catch (error) {
       console.error(error);
-      say('Chưa đăng được, hãy thử lại.'); // giữ nguyên nội dung đang soạn
+      say('Chưa đăng được, hãy thử lại.'); // keep the content being written
     } finally { busy = false; $('annSend').disabled = false; }
   });
 

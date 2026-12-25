@@ -1,6 +1,6 @@
 (() => {
       'use strict';
-      const STORAGE_KEY = ACCOUNT.key('ngay-thang-planner-v1'); // Giữ nguyên key để không mất dữ liệu cũ
+      const STORAGE_KEY = ACCOUNT.key('ngay-thang-planner-v1'); // Keep the same key so old data is not lost
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       let viewYear = today.getFullYear();
@@ -17,7 +17,7 @@
         store = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {};
       } catch { store = {}; }
 
-      /* ---------- Tiện ích ---------- */
+      /* ---------- Utilities ---------- */
       const $ = (id) => document.getElementById(id);
       const pad = (n) => String(n).padStart(2, '0');
       const keyOf = (date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
@@ -31,13 +31,13 @@
         return new Date(date.getFullYear(), date.getMonth() + n, Math.min(date.getDate(), lastDay));
       };
 
-      /* ---------- Dữ liệu ---------- */
+      /* ---------- Data ---------- */
       function persist() {
         try { localStorage.setItem(STORAGE_KEY, JSON.stringify(store)); }
         catch (error) { showToast('Không thể lưu dữ liệu (bộ nhớ trình duyệt bị chặn hoặc đã đầy).'); }
       }
 
-      // Mọi thay đổi đi qua đây: không tạo ngày rỗng, tự xóa ngày không còn nội dung.
+      // All changes go through here: never create empty days, delete days with no content left.
       function mutate(key, fn) {
         const data = store[key] || { note: '', tasks: [] };
         if (!Array.isArray(data.tasks)) data.tasks = [];
@@ -53,7 +53,7 @@
         persist(); renderAll();
       }
 
-      /* ---------- Cài đặt, nhãn, việc lặp (lưu riêng, không ảnh hưởng dữ liệu ngày) ---------- */
+      /* ---------- Settings, labels, recurring tasks (stored separately, day data unaffected) ---------- */
       const META_KEY = ACCOUNT.key('ngay-thang-meta-v1');
       const ACCENTS = ['#f08aa0', '#f5a15c', '#e9b949', '#5fbf9f', '#5aa9e6', '#a88be0', '#3768c8'];
       const LABEL_COLORS = ['#3768c8', '#d9822b', '#2e9e6b', '#b24fb0', '#d6567a', '#7c5cd6', '#2e9e8f'];
@@ -62,22 +62,22 @@
       const isKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k));
       let meta = { style: 'iras', mode: 'auto', accent: ACCENTS[0], view: null, rules: [],
         labels: ['Học', 'Công việc', 'Sức khỏe', 'Cá nhân'].map((name, i) => ({ id: 'd' + i, name, color: LABEL_COLORS[i] })) };
-      try { Object.assign(meta, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch { /* dùng mặc định */ }
+      try { Object.assign(meta, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch { /* use defaults */ }
       if (!Array.isArray(meta.labels)) meta.labels = [];
       meta.labels = meta.labels.filter((l) => l && l.id && l.name && isHex(l.color));
       meta.rules = (Array.isArray(meta.rules) ? meta.rules : []).filter((r) => r && r.id && r.text && FREQ[r.freq] && isKey(r.start));
       if (!isHex(meta.accent)) meta.accent = ACCENTS[0];
       if (!['iras', 'game', 'tet', 'plain', 'ocean', 'galaxy', 'bar', 'noel'].includes(meta.style)) meta.style = 'iras';
       let filterLabel = null;
-      let subOpen = null; // Việc đang mở ô thêm việc con ("loại:mã")
-      let removingLabels = false; // Chế độ xóa nhãn: bấm vào nhãn để xóa
+      let subOpen = null; // Task whose subtask input is open ("type:id")
+      let removingLabels = false; // Label delete mode: click a label to delete it
       let query = '';
-      let dateTarget = null; // Ngày được hiểu từ nội dung gõ trong ô tìm kiếm (nếu có)
-      const persistMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch { /* bỏ qua */ } };
+      let dateTarget = null; // Date parsed from the search box text (if any)
+      const persistMeta = () => { try { localStorage.setItem(META_KEY, JSON.stringify(meta)); } catch { /* ignore */ } };
       const labelOf = (id) => meta.labels.find((l) => l.id === id);
       const tagsOf = (key) => (Array.isArray(store[key] && store[key].tags) ? store[key].tags : []).map(labelOf).filter(Boolean);
 
-      // Việc lặp: kiểm tra một quy tắc có rơi vào ngày `date` không
+      // Recurring tasks: check whether a rule falls on `date`
       function occursOn(rule, date) {
         const start = parseKey(rule.start);
         if (date < start) return false;
@@ -88,17 +88,17 @@
         return date.getDate() === Math.min(start.getDate(), lastDay); // monthly
       }
       const timeOf = (value) => (/^\d{2}:\d{2}$/.test(String(value)) ? value : '');
-      // Danh sách việc của một ngày = việc lặp + việc riêng của ngày đó (việc có giờ xếp lên trước theo giờ)
+      // A day's tasks = recurring tasks + that day's own tasks (timed ones first, by time)
       function itemsFor(key, date) {
         const rules = meta.rules.filter((r) => occursOn(r, date)).map((r) => ({ src: 'rule', ref: r.id, text: r.text, label: r.label, freq: r.freq, time: timeOf(r.time), star: Boolean(r.star), subs: (r.subs || []).map((text, i) => ({ text: String(text), done: Boolean(r.subDone && r.subDone[key] && r.subDone[key].includes(i)) })), done: Boolean(r.done && r.done[key]) }));
         const own = tasksOf(store[key]).map((t, i) => ({ src: 'task', ref: String(i), text: t.text, label: t.label, time: timeOf(t.time), star: Boolean(t.star), subs: (Array.isArray(t.subs) ? t.subs : []).map((x) => ({ text: String(x.text), done: Boolean(x.done) })), done: Boolean(t.done) }));
-        return [...rules, ...own].sort((a, b) => (Number(b.star) - Number(a.star)) || (a.time && b.time ? a.time.localeCompare(b.time) : a.time ? -1 : b.time ? 1 : 0)); // ★ lên đầu, rồi theo giờ
+        return [...rules, ...own].sort((a, b) => (Number(b.star) - Number(a.star)) || (a.time && b.time ? a.time.localeCompare(b.time) : a.time ? -1 : b.time ? 1 : 0)); // ★ first, then by time
       }
 
-      /* ---------- Giao diện: sáng / tối + màu chủ đạo ---------- */
+      /* ---------- Appearance: light / dark + accent color ---------- */
       const darkQuery = matchMedia('(prefers-color-scheme: dark)');
       function applyTheme() {
-        const themed = ['ocean', 'galaxy', 'bar', 'noel', 'tet'].includes(meta.style); // 3 phong cách này có màu chủ đạo riêng (mỗi phong cách đều có bản sáng và tối)
+        const themed = ['ocean', 'galaxy', 'bar', 'noel', 'tet'].includes(meta.style); // These styles have their own accent color (each has light and dark variants)
         const dark = meta.mode === 'dark' || (meta.mode === 'auto' && darkQuery.matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
         document.documentElement.dataset.style = meta.style;
@@ -110,7 +110,7 @@
       }
       darkQuery.addEventListener('change', applyTheme);
 
-      // Chỉ cho phép các thẻ định dạng cơ bản và màu chữ/nền an toàn trong ghi chú.
+      // Allow only basic formatting tags and safe text/background colors in notes.
       function sanitizeNoteHtml(html) {
         const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
         const allowedTags = new Set(['B', 'STRONG', 'I', 'EM', 'U', 'S', 'STRIKE', 'BR', 'P', 'DIV', 'SPAN', 'UL', 'OL', 'LI', 'MARK', 'A', 'IMG', 'TABLE', 'THEAD', 'TBODY', 'TR', 'TH', 'TD']);
@@ -160,7 +160,8 @@
             const src = tag === 'IMG' ? String(node.getAttribute('src') || '') : '';
             const alt = tag === 'IMG' ? node.getAttribute('alt') || '' : '';
             Array.from(node.attributes).forEach(attribute => node.removeAttribute(attribute.name));
-            if (tag === 'IMG') { // Chỉ nhận ảnh đã nhúng sẵn, không tải ảnh từ trang ngoài
+            // Accept only embedded images, never load images from other sites
+            if (tag === 'IMG') {
               if (!/^data:image\/(png|jpeg|gif|webp);base64,[a-z0-9+/=]+$/i.test(src)) { node.remove(); return; }
               node.setAttribute('src', src); node.setAttribute('alt', alt);
               return;
@@ -178,18 +179,18 @@
 
       function getNoteHtml(data) {
         if (!data || !data.note) return '';
-        // Dữ liệu cũ chưa có noteFormat là văn bản thuần, vì vậy vẫn hiển thị nguyên vẹn.
+        // Old data without noteFormat is plain text, so it still displays intact.
         if (data.noteFormat !== 'html') return escapeHtml(data.note).replace(/\r?\n/g, '<br>');
         return sanitizeNoteHtml(data.note).normalize('NFC');
       }
 
       function noteHasText(html) {
-if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
+if (/<table/i.test(html)) return true; // empty tables are kept
         const parsed = new DOMParser().parseFromString(String(html || ''), 'text/html');
         return Boolean(parsed.body.querySelector('img') || parsed.body.textContent.replace(/\u00a0/g, ' ').trim());
       }
 
-      /* ---------- Thông báo + Hoàn tác ---------- */
+      /* ---------- Toast + Undo ---------- */
       function showToast(message, undo) {
         undoAction = undo || null;
         $('toastMsg').textContent = message;
@@ -203,7 +204,7 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
         undoAction = null; $('toast').hidden = true;
       });
 
-      /* ---------- Hiển thị ---------- */
+      /* ---------- Rendering ---------- */
       const dateFmt = (options) => ({ format: (date) => new Intl.DateTimeFormat(I18N.locale(), options).format(date) });
       const monthName = dateFmt({ month: 'long', year: 'numeric' });
       const fullDate = dateFmt({ weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
@@ -215,8 +216,8 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
       const weekdayShort = dateFmt({ weekday: 'short' });
       const currentView = () => meta.view || (matchMedia('(max-width: 640px)').matches ? 'list' : 'grid');
 
-      /* ---------- Tìm theo từ khóa: không cần đúng cả câu, đúng thứ tự hay đủ dấu ----------
-         Ưu tiên kết quả khớp đủ mọi từ khóa; nếu không có thì lấy kết quả khớp nhiều từ nhất. */
+      /* ---------- Keyword search: no need for exact phrase, order or diacritics ----------
+         Prefer results matching every keyword; otherwise take those matching the most words. */
       function searchAll(text) {
         const words = [...new Set(norm(text.trim()).split(/[\s,;]+/).filter(Boolean))];
         const score = (value) => { const hay = norm(value); return words.filter((w) => hay.includes(w)).length; };
@@ -233,7 +234,8 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
           if (note || tags) add(key, 'note', note || tags, tags, 'note');
           tasksOf(data).forEach((t, i) => add(key, 'task', String(t.text), `${labelName(t.label)} ${(Array.isArray(t.subs) ? t.subs : []).map((x) => x.text).join(' ')}`, String(i)));
         });
-        meta.rules.forEach((r) => { // Việc lặp: chỉ liệt kê một lần, ở lần xuất hiện gần nhất kể từ hôm nay
+        // Recurring tasks: list once, at the next occurrence from today
+        meta.rules.forEach((r) => {
           const start = parseKey(r.start);
           let date = start > today ? start : today;
           for (let i = 0; i < 62 && !occursOn(r, date); i++) date = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
@@ -242,11 +244,12 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
         const best = found.reduce((max, f) => Math.max(max, f.n), 0);
         const now = keyOf(today);
         const results = found.filter((f) => f.n === best)
-          .sort((a, b) => (Number(a.key < now) - Number(b.key < now)) || (a.key < now ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key))); // sắp tới trước, rồi đã qua
+          .sort((a, b) => (Number(a.key < now) - Number(b.key < now)) || (a.key < now ? b.key.localeCompare(a.key) : a.key.localeCompare(b.key))); // upcoming first, then past
         return { results, words };
       }
 
-      function streakDays() { // Số ngày liên tiếp hoàn thành hết việc (ngày không có việc thì bỏ qua)
+      // Consecutive days with all tasks done (days without tasks are skipped)
+      function streakDays() {
         let streak = 0;
         for (let i = 0; i < 365; i++) {
           const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
@@ -273,14 +276,14 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
         const keep = $('taskLabel').value;
         $('taskLabel').innerHTML = '<option value="">Không nhãn</option>' + meta.labels.map((l) => `<option value="${escapeHtml(l.id)}">${escapeHtml(l.name)}</option>`).join('');
         $('taskLabel').value = keep;
-        if (!$('taskLabel').value) $('taskLabel').value = ''; // Nhãn đã bị xóa → về "Không nhãn"
+        if (!$('taskLabel').value) $('taskLabel').value = ''; // Label was deleted → fall back to "No label"
         if (!$('taskRepeat').options.length) $('taskRepeat').innerHTML = '<option value="">Không lặp</option>' + Object.entries(FREQ).map(([k, v]) => `<option value="${k}">↻ ${v}</option>`).join('');
       }
 
-      const SEASON = ['🎍', '👹', '🎎', '🌸', '🎏', '☔', '🎋', '🍉', '🎑', '🎃', '🍁', '🎄']; // Mô-típ theo tháng kiểu Nhật
+      const SEASON = ['🎍', '👹', '🎎', '🌸', '🎏', '☔', '🎋', '🍉', '🎑', '🎃', '🍁', '🎄']; // Japanese-style monthly motifs
       const STYLE_ICON = { ocean: '🌊 ', galaxy: '🌌 ', bar: '🍸 ', noel: '🎄 ', game: '🎮 ', tet: '🧧 ' };
 
-      // Nhân vật chú gà con (SVG tự vẽ theo phong cách irasutoya): đổi biểu cảm theo tiến độ hôm nay
+      // Chick mascot (hand-drawn SVG in irasutoya style): expression follows today's progress
       function buddySvg(mood) {
         const ink = '#6b4f2c';
         const line = (d) => `<path d="${d}" fill="none" stroke="${ink}" stroke-width="2.4" stroke-linecap="round"/>`;
@@ -300,7 +303,7 @@ if (/<table/i.test(html)) return true; // bảng trống vẫn được giữ
           <circle cx="23" cy="51" r="4.5" fill="#ffb3b3" opacity=".75"/><circle cx="57" cy="51" r="4.5" fill="#ffb3b3" opacity=".75"/>
           <path d="M36 49l4 4 4-4z" fill="#ff9f43" stroke="${ink}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
       }
-      // Biểu tượng + lời nhắn của các phong cách ngoài Kawai ({d} = việc đã xong, {n} = tổng số việc hôm nay)
+      // Icon + message for styles other than Kawai ({d} = tasks done, {n} = total tasks today)
       const BUDDY_COPY = {
 tet: [['🍵', 'Chưa có việc nào — pha ấm trà, nghỉ ngơi nhé.'], ['🧹', 'Hôm nay có {n} việc. Dọn từng việc một nào!'], ['🌸', 'Lộc đang tới! Xong {d}/{n} việc rồi.'], ['🧧', 'Xong hết việc rồi — nhận lì xì thôi!']],
 game: [['🛡️', 'Chưa có nhiệm vụ nào — nghỉ hồi máu nhé.'], ['⚔️', 'Hôm nay có {n} nhiệm vụ. Xuất phát thôi!'], ['🔥', 'Đang combo! Xong {d}/{n} nhiệm vụ rồi.'], ['🏆', 'Phá đảo hôm nay rồi!']],
@@ -314,7 +317,8 @@ const eye = mood === 'rest' ? '<path d="M30 52q5 4 10 0" fill="none" stroke="#08
 const top = mood === 'done' ? '<path d="M38 24l4-14 8 9 8-9 4 14z" fill="#ffd166"/>' : mood === 'rest' ? '<text x="62" y="24" font-size="16" fill="#4f8299">z z</text>' : '<path d="M50 28q-2-12-14-14M50 28q2-12 14-14" fill="none" stroke="#7fd6ea" stroke-width="4" stroke-linecap="round"/>';
 return `<svg viewBox="0 0 110 100" width="96" height="88" style="max-width:100%;max-height:100%" aria-hidden="true">${top}<path d="M12 58c0-22 18-32 40-32 24 0 34 16 36 28 8-2 10-10 10-18 8 6 10 14 6 20 6 0 10 4 10 10-10 0-14 0-22 6-8 14-22 20-40 20-24 0-40-14-40-34z" fill="#2aa9c9" stroke="#076a8c" stroke-width="3"/><path d="M15 66c10 6 30 8 58 3-7 13-18 18-31 18-13 0-24-8-27-21z" fill="#e4f8fb"/>${eye}<circle cx="27" cy="63" r="4" fill="#ff9fb0" opacity=".8"/><path d="M38 64q5 5 10 0" fill="none" stroke="#08384f" stroke-width="2.5" stroke-linecap="round"/></svg>`;
 }
-function goatSvg(mood) { // dê con đón Tết Đinh Mùi
+// baby goat for Lunar New Year 2027 (Year of the Goat)
+function goatSvg(mood) {
 const eyes = mood === 'rest' || mood === 'done' ? `<path d="M37 ${mood === 'done' ? '50q5-7 10 0M63 50q5-7 10 0' : '48q5 4 10 0M63 48q5 4 10 0'}" fill="none" stroke="#4a2a18" stroke-width="3" stroke-linecap="round"/>` : '<circle cx="42" cy="49" r="4" fill="#4a2a18"/><circle cx="68" cy="49" r="4" fill="#4a2a18"/>';
 return `<svg viewBox="0 0 110 100" width="96" height="88" style="max-width:100%;max-height:100%" aria-hidden="true"><path d="M38 28C30 4 8 8 12 26c6-9 14-8 18 7zM72 28C80 4 102 8 98 26c-6-9-14-8-18 7z" fill="#e0a52e"/><ellipse cx="20" cy="46" rx="14" ry="7" fill="#f3dcc0" transform="rotate(22 20 46)"/><ellipse cx="90" cy="46" rx="14" ry="7" fill="#f3dcc0" transform="rotate(-22 90 46)"/><ellipse cx="55" cy="54" rx="30" ry="32" fill="#fff8ec" stroke="#c9975c" stroke-width="3"/>${eyes}<ellipse cx="55" cy="68" rx="14" ry="10" fill="#f6dcc4"/><path d="M50 67h.1M60 67h.1M50 73q5 4 10 0" fill="none" stroke="#4a2a18" stroke-width="3" stroke-linecap="round"/><circle cx="34" cy="62" r="5" fill="#ff8f8f" opacity=".7"/><circle cx="76" cy="62" r="5" fill="#ff8f8f" opacity=".7"/><path d="M32 82q23 14 46 0l-4 16H36z" fill="#d3241c"/><circle cx="55" cy="92" r="5" fill="#ffd15c"/>${mood === 'done' ? '<rect x="80" y="70" width="18" height="24" rx="3" fill="#d3241c"/><circle cx="89" cy="82" r="5" fill="#ffd15c"/>' : ''}</svg>`;
 }
@@ -349,7 +353,7 @@ if (meta.style !== 'iras' && meta.style !== 'game') {
         box.innerHTML = `${buddySvg(['rest', 'start', 'going', 'done'][step])}<div class="bubble"><b lang="ja">${jp}</b><span>${vi}</span></div>`;
       }
 
-      // Thống kê: biểu đồ cột 7 ngày gần nhất + tiến độ theo nhãn trong tháng đang xem
+      // Statistics: bar chart of the last 7 days + per-label progress for the viewed month
       function renderInsights() {
         if (!$('insights').open) return;
         const stats = Array.from({ length: 7 }, (_, i) => {
@@ -377,7 +381,7 @@ if (meta.style !== 'iras' && meta.style !== 'game') {
         $('insightsBody').innerHTML = `<div class="hint">7 ngày gần nhất (phần màu = đã xong)</div><div class="wk-wrap">${week}</div><div class="hint">Theo nhãn trong tháng này</div>${rows || '<div class="hint">Chưa có việc nào trong tháng.</div>'}`;
       }
 
-      // Đổi HTML ghi chú thành chữ thường nhưng GIỮ các lần xuống dòng (<br>, đoạn, mục danh sách)
+      // Convert note HTML to plain text but KEEP line breaks (<br>, paragraphs, list items)
       function noteToText(html) {
         const doc = new DOMParser().parseFromString(String(html || '').replace(/<br\s*\/?>/gi, '\n'), 'text/html');
         doc.body.querySelectorAll('li').forEach((el) => el.prepend('• '));
@@ -388,7 +392,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         return doc.body.textContent.replace(/\u00a0/g, ' ').replace(/[ \t]*\n\s*/g, '\n').trim();
       }
 
-      // Dải "Sắp tới": 14 ngày tới có ghi chú hoặc việc chưa xong, kèm đếm ngược
+      // "Upcoming" strip: next 14 days with notes or unfinished tasks, with countdown
       function renderUpcoming() {
         const cards = [];
         for (let i = 0; i < 14 && cards.length < 6; i++) {
@@ -408,22 +412,22 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         const view = currentView();
         const list = view === 'list';
         const week = view === 'week';
-        document.querySelector('.calendar').classList.toggle('list-view', list || (week && matchMedia('(max-width: 900px)').matches)); // Tuần trên màn hình nhỏ xếp thành danh sách dọc
+        document.querySelector('.calendar').classList.toggle('list-view', list || (week && matchMedia('(max-width: 900px)').matches)); // On small screens the week view stacks into a vertical list
         document.querySelector('.calendar').classList.toggle('week-view', week);
         document.querySelectorAll('.seg button').forEach((b) => b.classList.toggle('on', b.dataset.view === view));
         $('monthTitle').textContent = (meta.style === 'iras' ? SEASON[viewMonth] + ' ' : STYLE_ICON[meta.style] || '') + cap(monthName.format(new Date(viewYear, viewMonth, 1)));
-        const offset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7; // Tuần bắt đầu từ thứ 2
+        const offset = (new Date(viewYear, viewMonth, 1).getDay() + 6) % 7; // Week starts on Monday
         const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-        const cells = week ? 7 : offset + daysInMonth > 35 ? 42 : 35; // Bỏ hàng thừa khi đủ 5 tuần
+        const cells = week ? 7 : offset + daysInMonth > 35 ? 42 : 35; // Drop the extra row when 5 weeks are enough
         const selectedKey = selKey();
         const todayKey = keyOf(today);
-        const q = dateTarget ? '' : norm(query.trim()); // Gõ ngày thì không lọc chữ
+        const q = dateTarget ? '' : norm(query.trim()); // No text filtering while a date is typed
         let html = '', monthDone = 0, monthTotal = 0, hits = 0;
         const matches = q ? searchAll(query).results : [];
         const hitDays = new Set(matches.filter((f) => f.kind !== 'rule').map((f) => f.key));
         const hitRules = new Set(matches.filter((f) => f.kind === 'rule').map((f) => f.ref));
         for (let i = 0; i < cells; i++) {
-          const date = week ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7) + i) : new Date(viewYear, viewMonth, i - offset + 1); // Date tự xử lý tràn tháng
+          const date = week ? new Date(selectedDate.getFullYear(), selectedDate.getMonth(), selectedDate.getDate() - ((selectedDate.getDay() + 6) % 7) + i) : new Date(viewYear, viewMonth, i - offset + 1); // Date handles month overflow by itself
           const key = keyOf(date);
           const inMonth = date.getMonth() === viewMonth;
           const items = itemsFor(key, date);
@@ -437,7 +441,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         const hit = (!q || hitDays.has(key) || items.some((t) => t.src === 'rule' && hitRules.has(t.ref))) && (!filterLabel || shown.length > 0 || tags.some((l) => l.id === filterLabel));
           if (inMonth && hit && (q || filterLabel)) hits++;
           const selected = key === selectedKey;
-          if (list && !selected && !(inMonth && hit && (hasNote || shown.length || tags.length))) continue; // Danh sách: chỉ ngày có nội dung
+          if (list && !selected && !(inMonth && hit && (hasNote || shown.length || tags.length))) continue; // List view: only days with content
           const classes = ['day', !inMonth && !week && 'outside', i % 7 >= 5 && 'weekend', i % 7 === 5 && 'sat', i % 7 === 6 && 'sun', selected && 'selected', key === todayKey && 'today', !hit && 'dim'].filter(Boolean).join(' ');
           const label = fullDate.format(date) + (hasNote ? ', có ghi chú' : '') + (items.length ? `, ${done}/${items.length} việc hoàn thành` : '');
           const taskLines = shown.map((t) => {
@@ -504,9 +508,9 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       const refresh = () => { renderCalendar(); renderTasks(); };
       const renderAll = () => { renderCalendar(); renderNote(); renderTasks(); };
 
-      /* ---------- Chọn ngày / chuyển tháng ---------- */
+      /* ---------- Select date / change month ---------- */
       function selectDate(date, focusCell) {
-        flushSave(); // Lưu ghi chú đang chờ vào đúng ngày cũ trước khi chuyển
+        flushSave(); // Save the pending note to the previous day before switching
         subOpen = null;
         selectedDate = new Date(date.getFullYear(), date.getMonth(), date.getDate());
         viewYear = selectedDate.getFullYear(); viewMonth = selectedDate.getMonth();
@@ -539,7 +543,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       $('nextMonth').addEventListener('click', () => stepView(1));
       $('todayBtn').addEventListener('click', () => { if (location.hash !== '#lich') location.hash = 'lich'; selectDate(today); });
 
-      /* ---------- Ghi chú (tự động lưu, có debounce) ---------- */
+      /* ---------- Notes (auto-save, debounced) ---------- */
       const setStatus = (text) => { $('saveStatus').textContent = text; };
 
       function saveNote() {
@@ -578,20 +582,20 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
 
       const formatButtons = document.querySelectorAll('[data-command]');
       formatButtons.forEach((button) => {
-        button.addEventListener('mousedown', (event) => event.preventDefault()); // Giữ vùng chọn trong ô ghi chú
+        button.addEventListener('mousedown', (event) => event.preventDefault()); // Keep the selection inside the note box
         button.addEventListener('click', () => exec(button.dataset.command));
       });
-      // Tô sáng nút định dạng đang bật (đậm, nghiêng, ...) theo vị trí con trỏ
+      // Highlight active format buttons (bold, italic, ...) based on the cursor position
       document.addEventListener('selectionchange', () => {
         if (!noteEditor.contains(document.getSelection()?.anchorNode)) return;
         saveNoteSelection();
         formatButtons.forEach((button) => {
           let on = false;
-          try { on = document.queryCommandState(button.dataset.command); } catch { /* bỏ qua */ }
+          try { on = document.queryCommandState(button.dataset.command); } catch { /* ignore */ }
           button.classList.toggle('active', on);
         });
       });
-      // Bảng chọn màu dạng ô màu (chữ + tô nền)
+      // Color swatch picker (text + background)
       const TEXT_COLORS = ['#232833', '#e03131', '#e8590c', '#f08c00', '#2f9e44', '#0c8599', '#1971c2', '#6741d9', '#c2255c', '#868e96'];
       const HL_COLORS = ['#fff2a8', '#ffd8a8', '#ffc9c9', '#d3f9d8', '#c5f6fa', '#d0ebff', '#e5dbff', '#fcc2d7', '#e9ecef', 'transparent'];
       const pops = [
@@ -608,7 +612,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
           if (bar && color !== 'transparent') $(bar).style.background = color;
           if (!keepOpen) closePops();
         };
-        btnEl.addEventListener('mousedown', (event) => { event.preventDefault(); saveNoteSelection(); }); // Giữ vùng chọn trong ghi chú
+        btnEl.addEventListener('mousedown', (event) => { event.preventDefault(); saveNoteSelection(); }); // Keep the selection inside the note
         btnEl.addEventListener('click', () => { const open = popEl.hidden; closePops(); popEl.hidden = !open; btnEl.setAttribute('aria-expanded', String(open)); });
         popEl.addEventListener('mousedown', (event) => { if (!event.target.closest('input')) event.preventDefault(); });
         popEl.addEventListener('click', (event) => { const tile = event.target.closest('[data-c]'); if (tile) apply(tile.dataset.c); });
@@ -617,7 +621,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       document.addEventListener('mousedown', (event) => { if (!event.target.closest('.pop-wrap')) closePops(); });
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closePops(); });
 
-      // Gắn / bỏ nhãn cho cả ngày
+      // Add / remove labels for the whole day
       $('dayTags').addEventListener('click', (event) => {
         const button = event.target.closest('[data-tag]');
         if (!button) return;
@@ -631,14 +635,14 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       });
 
       noteEditor.addEventListener('input', queueSave);
+      // Paste as plain text to avoid bringing unsafe code or formatting into the calendar.
       noteEditor.addEventListener('paste', (event) => {
-        // Dán dạng văn bản thuần để tránh đưa mã hoặc định dạng không an toàn vào lịch.
         event.preventDefault();
         const text = (event.clipboardData || window.clipboardData).getData('text/plain');
         document.execCommand('insertText', false, text);
       });
 
-      /* ---------- Công việc ---------- */
+      /* ---------- Tasks ---------- */
       $('taskForm').addEventListener('submit', (event) => {
         event.preventDefault();
         const text = $('taskInput').value.trim().normalize('NFC');
@@ -721,7 +725,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         showToast('Đã xóa nội dung ngày', () => restore(key, snap));
       });
 
-      /* ---------- Màu giao diện, kiểu xem, nhãn, tìm kiếm ---------- */
+      /* ---------- Accent color, view mode, labels, search ---------- */
       $('swatches').innerHTML = ACCENTS.map((c) => `<button type="button" class="swatch" data-color="${c}" style="--c:${c}" aria-label="Màu ${c}"></button>`).join('');
       const setAccent = (color) => { meta.accent = color; persistMeta(); applyTheme(); };
       $('swatches').addEventListener('click', (event) => { const b = event.target.closest('[data-color]'); if (b) setAccent(b.dataset.color); });
@@ -732,7 +736,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         const b = event.target.closest('[data-view]');
         if (b) { meta.view = b.dataset.view; persistMeta(); renderCalendar(); }
       });
-      // Xóa nhãn khỏi danh sách; việc/ngày đã gắn nhãn đó chỉ ẩn nhãn, nội dung vẫn giữ nguyên
+      // Remove a label from the list; tasks/days using it just hide it, content is kept
       function removeLabel(id) {
         const label = labelOf(id);
         if (!label) return;
@@ -753,10 +757,10 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
           if (!name) return;
           meta.labels.push({ id: 'l' + Date.now().toString(36), name, color: LABEL_COLORS[meta.labels.length % LABEL_COLORS.length] });
           persistMeta();
-        } else filterLabel = filterLabel === b.dataset.label ? null : b.dataset.label; // Bấm lại để bỏ lọc
+        } else filterLabel = filterLabel === b.dataset.label ? null : b.dataset.label; // Click again to clear the filter
         renderLabels(); renderCalendar();
       });
-      // Tìm theo ngày: hỗ trợ 25/12, 25-12-2026, 25.12.26, 2026-12-25, "hôm nay", "hôm qua", "ngày mai"
+      // Search by date: supports 25/12, 25-12-2026, 25.12.26, 2026-12-25, "hôm nay", "hôm qua", "ngày mai"
       function parseDateQuery(text) {
         const q = norm(text.trim());
         const relative = new Map([['hom nay', 0], ['today', 0], ['hom qua', -1], ['ngay mai', 1]]);
@@ -765,10 +769,10 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         if ((match = q.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/))) [y, m, d] = match.slice(1).map(Number);
         else if ((match = q.match(/^(?:ngay\s*)?(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2}|\d{4}))?$/))) {
           d = Number(match[1]); m = Number(match[2]);
-          y = match[3] ? (match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3])) : viewYear; // Không ghi năm = năm đang xem
+          y = match[3] ? (match[3].length === 2 ? 2000 + Number(match[3]) : Number(match[3])) : viewYear; // No year given = the year being viewed
         } else return null;
         const date = new Date(y, m - 1, d);
-        return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null; // Loại ngày không có thật (31/02)
+        return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d ? date : null; // Reject dates that don't exist (31/02)
       }
       function updateDateHint() {
         dateTarget = parseDateQuery(query);
@@ -779,7 +783,8 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         if (dateTarget) { box.innerHTML = `<button type="button" id="dateGo">📅 Đi tới <b>${escapeHtml(cap(fullDate.format(dateTarget)))}</b><kbd>↵ Enter</kbd></button>`; return; }
         const { results, words } = searchAll(query);
         const icon = { note: '📝', task: '☐', rule: '↻' };
-        const snippet = (text) => { // Cắt đoạn quanh từ khóa đầu tiên tìm thấy
+        // Cut a snippet around the first keyword found
+        const snippet = (text) => {
           const flat = text.normalize('NFC').replace(/\s+/g, ' ');
           const hay = norm(flat);
           const at = Math.min(...words.map((w) => hay.indexOf(w)).filter((i) => i >= 0), flat.length);
@@ -810,7 +815,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       });
       document.addEventListener('mousedown', (event) => { if (!event.target.closest('.search-box')) $('dateHint').hidden = true; });
       $('searchInput').addEventListener('focus', updateDateHint);
-      /* Lịch nhỏ để chọn ngày (tự vẽ nên hiện được trên mọi trình duyệt) */
+      /* Mini calendar for picking a date (custom-drawn so it works in every browser) */
       let pickerMonth = new Date(today);
       function drawPicker() {
         const y = pickerMonth.getFullYear(), m = pickerMonth.getMonth();
@@ -865,7 +870,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         else if (event.key === '?') $('helpDlg').showModal();
       });
 
-      /* ---------- Sao lưu / khôi phục / đồng bộ giữa các tab ---------- */
+      /* ---------- Backup / restore / sync across tabs ---------- */
       $('exportBtn').addEventListener('click', () => {
         flushSave();
         const payload = { version: 3, data: store, meta: { labels: meta.labels, rules: meta.rules }, modules: mods };
@@ -899,7 +904,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       });
       window.addEventListener('storage', (event) => {
         if (event.key === META_KEY) {
-          try { Object.assign(meta, JSON.parse(event.newValue || '{}')); } catch { /* giữ nguyên */ }
+          try { Object.assign(meta, JSON.parse(event.newValue || '{}')); } catch { /* keep as is */ }
           applyTheme(); renderLabels();
         } else if (event.key === STORAGE_KEY) {
           try { store = JSON.parse(event.newValue || '{}') || {}; } catch { store = {}; }
@@ -908,7 +913,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         if (document.activeElement !== noteEditor) renderNote();
       });
 
-      /* ---------- Nhắc việc theo giờ ---------- */
+      /* ---------- Timed task reminders ---------- */
       const reminded = new Set();
       function beep() {
         try {
@@ -916,7 +921,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
           const osc = ctx.createOscillator();
           osc.frequency.value = 880; osc.connect(ctx.destination);
           osc.start(); osc.stop(ctx.currentTime + 0.25);
-        } catch { /* trình duyệt chặn âm thanh: bỏ qua */ }
+        } catch { /* browser blocked audio: ignore */ }
       }
       function checkReminders() {
         const now = new Date();
@@ -932,7 +937,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       }
       setInterval(checkReminders, 15000);
 
-      /* ---------- Sửa việc trực tiếp (nhấp đúp) ---------- */
+      /* ---------- Inline task editing (double-click) ---------- */
       $('taskList').addEventListener('dblclick', (event) => {
         const span = event.target.closest('.task-text');
         if (!span) return;
@@ -954,7 +959,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         input.addEventListener('blur', () => finish(true));
       });
 
-      /* ---------- Dải "Sắp tới", đổi tên nhãn, sao chép tóm tắt ---------- */
+      /* ---------- "Upcoming" strip, label renaming, summary copy ---------- */
       $('upcoming').addEventListener('click', (event) => {
         const card = event.target.closest('[data-date]');
         if (card) selectDate(parseKey(card.dataset.date));
@@ -983,7 +988,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         catch { showToast('Không thể sao chép (trình duyệt chặn).'); }
       });
 
-      /* ---------- Hẹn giờ tập trung (Pomodoro) ---------- */
+      /* ---------- Focus timer (Pomodoro) ---------- */
       const cleanPresets = (list) => [...new Set((Array.isArray(list) ? list : []).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 180))].slice(0, 8);
       let PRESETS = cleanPresets(meta.presets);
       if (!PRESETS.length) PRESETS = [5, 15, 25, 45];
@@ -998,14 +1003,14 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       }
       function stopFocus() { clearInterval(focusTimer); focusTimer = null; }
 
-      /* ---------- Báo thức 30 giây khi hết giờ đếm ngược ---------- */
+      /* ---------- 30-second alarm when the countdown ends ---------- */
       const ALARM_SECONDS = 30;
       let alarmCtx = null, alarmOut = null, alarmTimeout = null;
       function unlockAlarm() {
         try {
           alarmCtx = alarmCtx || new (window.AudioContext || window.webkitAudioContext)();
           alarmCtx.resume();
-        } catch { /* trình duyệt không hỗ trợ âm thanh */ }
+        } catch { /* browser does not support audio */ }
       }
       function silenceAlarm() {
         clearTimeout(alarmTimeout);
@@ -1019,7 +1024,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         if (alarmCtx) {
           alarmOut = alarmCtx.createGain();
           alarmOut.connect(alarmCtx.destination);
-          // Mỗi giây 4 tiếng "bíp"; lên lịch trước bằng đồng hồ âm thanh nên tab chạy nền vẫn kêu đều
+          // 4 beeps per second; scheduled ahead on the audio clock so background tabs stay steady
           for (let second = 0; second < ALARM_SECONDS; second++) {
             for (let i = 0; i < 4; i++) {
               const at = alarmCtx.currentTime + second + i * 0.15;
@@ -1035,10 +1040,10 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         alarmTimeout = setTimeout(() => $('alarmDlg').close(), ALARM_SECONDS * 1000);
       }
       $('alarmStop').addEventListener('click', () => $('alarmDlg').close());
-      $('alarmDlg').addEventListener('close', silenceAlarm); // cả khi bấm Esc
+      $('alarmDlg').addEventListener('close', silenceAlarm); // also when Esc is pressed
       $('focusToggle').addEventListener('click', () => {
         if (focusTimer) { stopFocus(); drawFocus(); return; }
-        unlockAlarm(); // mở âm thanh ngay lúc bấm ▶, để trình duyệt cho phép kêu khi hết giờ
+        unlockAlarm(); // unlock audio right when ▶ is pressed, so the browser allows the alarm later
         focusEnd = Date.now() + focusLeft * 1000;
         focusTimer = setInterval(() => {
           focusLeft = Math.max(0, Math.round((focusEnd - Date.now()) / 1000));
@@ -1071,7 +1076,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         drawFocus();
       });
 
-      /* ---------- Menu đầu trang, hộp phím tắt, nút về lịch ---------- */
+      /* ---------- Header menus, shortcuts dialog, back-to-calendar button ---------- */
       const menus = [['viewMenuBtn', 'viewMenu'], ['moreMenuBtn', 'moreMenu'], ['accBtn', 'accMenu']];
       function closeMenus() { menus.forEach(([button, menu]) => { $(menu).hidden = true; $(button).setAttribute('aria-expanded', 'false'); }); }
       menus.forEach(([button, menu]) => $(button).addEventListener('click', () => {
@@ -1084,7 +1089,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       document.addEventListener('keydown', (event) => { if (event.key === 'Escape') closeMenus(); });
       $('moreMenu').addEventListener('click', (event) => { if (event.target.closest('button')) closeMenus(); });
       $('helpBtn').addEventListener('click', () => $('helpDlg').showModal());
-      // Báo lỗi: điền biểu mẫu rồi mở ứng dụng email đã soạn sẵn
+      // Bug report: fill in the form, then open a pre-written email in the mail app
       $('bugBtn').addEventListener('click', () => { location.hash = 'bao-loi'; });
       $('bugForm').addEventListener('submit', (event) => {
         event.preventDefault();
@@ -1100,8 +1105,8 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       $('helpClose').addEventListener('click', () => $('helpDlg').close());
       $('backTop').addEventListener('click', () => document.querySelector('.calendar').scrollIntoView({ behavior: 'smooth', block: 'start' }));
 
-      /* ---------- Checklist nhỏ (việc con) ----------
-         Việc riêng: task.subs = [{ text, done }]. Việc lặp: rule.subs = [text] và rule.subDone[ngày] = [vị trí đã xong]. */
+      /* ---------- Mini checklist (subtasks) ----------
+         Own task: task.subs = [{ text, done }]. Recurring: rule.subs = [text] and rule.subDone[date] = [completed indexes]. */
       function focusSubInput() { const input = $('taskList').querySelector('.sub-input'); if (input) input.focus(); }
       function addSub({ src, ref }, value) {
         const text = value.trim().normalize('NFC');
@@ -1109,7 +1114,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         if (src === 'rule') {
           const rule = meta.rules.find((r) => r.id === ref);
           (rule.subs = rule.subs || []).push(text);
-          if (rule.done) delete rule.done[selKey()]; // Có việc con mới chưa xong → việc cha chưa xong
+          if (rule.done) delete rule.done[selKey()]; // A new unfinished subtask → parent task is not done
           persistMeta();
         } else mutate(selKey(), (data) => {
           const task = data.tasks[Number(ref)];
@@ -1119,7 +1124,8 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         subOpen = `${src}:${ref}`;
         refresh(); focusSubInput();
       }
-      function toggleSub({ src, ref, sub }, checked) { // Xong hết việc con thì việc cha tự được tích
+      // When every subtask is done, the parent is checked automatically
+      function toggleSub({ src, ref, sub }, checked) {
         const index = Number(sub), key = selKey();
         if (src === 'rule') {
           const rule = meta.rules.find((r) => r.id === ref);
@@ -1149,7 +1155,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         else if (event.key === 'Escape') { subOpen = null; renderTasks(); }
       });
 
-      /* ---------- Kéo việc riêng của ngày sang một ngày khác trên lịch ---------- */
+      /* ---------- Drag a day's own task to another day on the calendar ---------- */
       $('taskList').addEventListener('dragstart', (event) => {
         const item = event.target.closest('li[draggable="true"]');
         if (!item) return;
@@ -1178,7 +1184,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         showToast(`Đã chuyển “${task.text}” sang ${day}/${month}`, () => { restore(from, snapFrom); restore(target, snapTarget); });
       });
 
-      /* Bản in: dựng riêng một bảng tháng đang xem, không phụ thuộc giao diện */
+      /* Print version: builds a separate table of the viewed month, independent of the theme */
       const printSheet = document.createElement('section');
       printSheet.id = 'printSheet';
       document.body.append(printSheet);
@@ -1202,13 +1208,13 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         printSheet.innerHTML = `<h1>${escapeHtml(cap(monthName.format(new Date(viewYear, viewMonth, 1))))}</h1>
           <table><thead><tr>${['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'].map((d) => `<th>${I18N.t(d)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
       }
-      let cardPrint = null; // tên bộ đang in ('' = tất cả), null = in lịch
-// Khổ giấy: lịch in ngang, thẻ in dọc
+      let cardPrint = null; // deck being printed ('' = all), null = printing the calendar
+// Paper orientation: calendar is landscape, cards are portrait
 const pageStyle = document.createElement('style');
 document.head.append(pageStyle);
-// Độ rộng ước lượng của chữ: chữ Nhật/Hán tính gấp đôi chữ Latin
+// Estimated text width: Japanese/Chinese characters count double a Latin letter
 const textWidth = (t) => [...String(t || '')].reduce((n, ch) => n + (/[\u2e80-\u9fff\uff00-\uff60]/.test(ch) ? 2 : 1), 0);
-// Chia cột theo nội dung: cột Ví dụ 44–60%, phần còn lại chia cho hai mặt (mỗi mặt ít nhất 18%)
+// Column widths by content: Example column 44–60%, the rest split between both sides (each at least 18%)
 function cardColumns(list) {
 const typical = (values) => { const n = values.map(textWidth).filter(Boolean).sort((a, b) => a - b); return n.length ? Math.max(6, n[Math.floor((n.length - 1) * 0.8)]) : 6; };
 const front = typical(list.map((c) => c.front)), back = typical(list.map((c) => c.back));
@@ -1218,7 +1224,7 @@ const rest = 100 - ex;
 const f = Math.round(Math.min(rest - 18, Math.max(18, rest * front / (front + back))));
 return [f, rest - f, ex];
 }
-// Hay quên: độ dễ đã bị giảm, hoặc từng bấm "Quên" và khoảng ôn còn dưới 21 ngày
+// Often forgotten: ease was lowered, or "Again" was pressed and the interval is still under 21 days
 const isHard = (c) => c.ease < 2.5 || (c.lapses > 0 && c.ivl < 21);
 const printCards = (deck) => mods.cards.filter((c) => (!deck || c.deck === deck) && (!$('fcPdfHard').checked || isHard(c)));
 function buildCardSheet() {
@@ -1234,7 +1240,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
       $('insights').addEventListener('toggle', renderInsights);
       $('printBtn').addEventListener('click', () => { cardPrint = null; buildPrintSheet(); window.print(); });
 
-      /* ======================= HỆ SINH THÁI: mỗi mô-đun là một trang riêng, dữ liệu riêng (không lẫn vào lịch) ======================= */
+      /* ======================= ECOSYSTEM: each module is its own page with its own data (separate from the calendar) ======================= */
       const MOD_KEYS = { habits: 'ngay-thang-habits-v1', cards: 'ngay-thang-cards-v1', notes: 'ngay-thang-notes-v1', money: 'ngay-thang-money-v1', study: 'ngay-thang-study-v1' };
       let mods = {};
       Object.entries(MOD_KEYS).forEach(([name, key]) => {
@@ -1243,7 +1249,8 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
       function persistMods() {
         Object.entries(MOD_KEYS).forEach(([name, key]) => { try { localStorage.setItem(ACCOUNT.key(key), JSON.stringify(mods[name])); } catch { showToast('Không thể lưu dữ liệu (bộ nhớ trình duyệt bị chặn hoặc đã đầy).'); } });
       }
-      function mergeModules(incoming) { // Khôi phục: thêm các mục chưa có (theo mã), giữ nguyên dữ liệu hiện tại
+      // Restore: add missing items (by id), keep current data
+      function mergeModules(incoming) {
         if (!incoming || typeof incoming !== 'object') return;
         Object.keys(MOD_KEYS).forEach((name) => {
           (Array.isArray(incoming[name]) ? incoming[name] : []).forEach((item) => {
@@ -1257,24 +1264,25 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
       const todayStr = () => keyOf(today);
       const shortDate = (k) => `${k.slice(8)}/${k.slice(5, 7)}`;
       const moneyFmt = new Intl.NumberFormat('vi-VN');
-      function removeItem(name, id, label) { // Xóa một mục kèm Hoàn tác
+      // Remove an item, with Undo
+      function removeItem(name, id, label) {
         const before = JSON.stringify(mods[name]);
         mods[name] = mods[name].filter((x) => x.id !== id);
         persistMods(); route();
         showToast(`Đã xóa ${label}`, () => { mods[name] = JSON.parse(before); persistMods(); route(); });
       }
 
-      /* ---------- Thói quen: bảng đánh dấu 14 ngày + chuỗi ngày liên tiếp ---------- */
+      /* ---------- Habits: 14-day check grid + consecutive-day streak ---------- */
       function habitStreak(habit) {
         let n = 0;
         for (let i = habit.days[todayStr()] ? 0 : 1; i < 800 && habit.days[keyOf(addDays(today, -i))]; i++) n++;
         return n;
       }
-      // Mầm cây tại mỗi ngày: hạt → mầm → thêm lá → nở hoa (khi làm đủ mọi thói quen)
+      // Daily sprout: seed → sprout → more leaves → bloom (when all habits are done)
       function sprout(done, total, i = 0) {
         if (!done) return '<ellipse rx="6" ry="3" fill="#c69a6d"/><ellipse cy="-2" rx="3.5" ry="2.6" fill="#8d6844"/>';
         const ratio = done / total, h = 16 + ratio * 24, bend = (i % 2 ? -1 : 1) * (2 + (i % 3));
-        // Điểm nằm trên thân cong, để lá luôn mọc đúng từ thân
+        // Point on the curved stem, so leaves always grow from the stem
         const at = (t) => [2 * (1 - t) * t * bend, -h * t];
         const leaf = (t, side, size, delay) => {
           const [x, y] = at(t);
@@ -1290,14 +1298,14 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
         }
         return `<g class="gp-sway" style="animation-delay:${-(i % 7) * 0.45}s">${art}</g>`;
       }
-      const grown = {}; // Số việc đã vẽ của từng ngày: chỉ cây vừa thay đổi mới "lớn lên" lại
+      const grown = {}; // Tasks already drawn per day: only a changed plant "grows" again
       let gardenFresh = true;
       window.addEventListener('hashchange', () => { gardenFresh = true; });
       function renderGarden(days) {
         const total = mods.habits.length;
         $('habitChart').hidden = !total;
         if (!total) return;
-        const W = Math.max(14, days.length) * 48; // đầu tháng ít ngày: không phóng to cây
+        const W = Math.max(14, days.length) * 48; // few days early in the month: don't enlarge the plants
         const points = days.map((d, i) => {
           const k = keyOf(d), done = mods.habits.filter((h) => h.days[k]).length;
           return { k, done, x: 24 + i * 48, y: 140 - (done / total) * 80 };
@@ -1314,7 +1322,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
         points.forEach((p) => { grown[p.k] = p.done; });
         gardenFresh = false;
       }
-      // Bảng màu cả năm: ô càng đậm, ngày đó làm được càng nhiều thói quen
+      // Year heatmap: the darker the cell, the more habits done that day
       function renderHeat() {
         const total = mods.habits.length, box = $('habitHeat');
         box.hidden = !total;
@@ -1335,7 +1343,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
 
       function renderHabits() {
         renderHeat();
-        const count = today.getDate(); // Từ ngày 1 của tháng đến hôm nay
+        const count = today.getDate(); // From the 1st of the month to today
         const days = Array.from({ length: count }, (_, i) => addDays(today, i - count + 1));
         renderGarden(days);
         const doneToday = mods.habits.filter((h) => h.days[todayStr()]).length;
@@ -1348,7 +1356,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
               return `<div class="hb-row" style="--n:${count}"><span class="hb-name"><button type="button" class="hb-icon" data-icon="${h.id}" title="Đổi biểu tượng" aria-label="Đổi biểu tượng">${escapeHtml(h.icon)}</button> <span class="hb-title" data-name="${h.id}" tabindex="0" title="Nhấp đúp để sửa">${escapeHtml(h.name)}</span><small>🔥 ${habitStreak(h)} ngày liên tiếp · ${last30}/30 ngày qua</small></span>${cells}<button type="button" class="delete-btn" data-del="${h.id}" aria-label="Xóa thói quen">×</button></div>`;
             }).join('')
           : '<p class="empty">Chưa có thói quen nào. Hãy bắt đầu bằng một việc thật nhỏ, ví dụ “Học 10 phút”.</p>';
-        // Cuộn sẵn tới hôm nay
+        // Pre-scroll to today
         [$('habitList'), $('habitChart')].forEach((box) => { box.scrollLeft = box.scrollWidth; });
       }
       $('habitForm').addEventListener('submit', (event) => {
@@ -1358,7 +1366,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
         mods.habits.push({ id: uid(), name, icon: $('habitIcon').value, days: {} });
         $('habitName').value = ''; persistMods(); renderHabits();
       });
-      // Sửa thói quen tại chỗ: thay phần tử bằng ô nhập / ô chọn. Enter hoặc rời ô = lưu, Esc = hủy
+      // Edit a habit in place: swap the element for an input / select. Enter or blur = save, Esc = cancel
       function editHabit(target, control, id, field) {
         target.replaceWith(control);
         control.focus();
@@ -1397,7 +1405,7 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
           if (![...select.options].some((o) => o.value === current)) select.add(new Option(current, current));
           select.value = current;
           editHabit(icon, select, icon.dataset.icon, 'icon');
-          try { select.showPicker(); } catch { /* trình duyệt cũ: bấm thêm lần nữa để mở */ }
+          try { select.showPicker(); } catch { /* old browsers: click once more to open */ }
           return;
         }
         const cell = event.target.closest('[data-habit]');
@@ -1411,30 +1419,33 @@ window.addEventListener('afterprint', () => { cardPrint = null; });
         if (del) removeItem('habits', del.dataset.del, 'thói quen');
       });
 
-      /* ---------- Thẻ ghi nhớ: ôn tập lặp lại ngắt quãng (Quên / Khó / Tốt / Dễ) ---------- */
+      /* ---------- Flashcards: spaced repetition (Again / Hard / Good / Easy) ---------- */
       let fcDeck = '';
       const fcOpen = new Set();
       let fcBusy = false;
-      let fcRename = null; // { deck, value } của bộ đang đổi tên
-      let fcEdit = null; // mã thẻ đang sửa
-      function fcSetEdit(card) { // mở khung sửa; card = null thì đóng
+      let fcRename = null; // { deck, value } of the deck being renamed
+      let fcEdit = null; // id of the card being edited
+      // open the edit dialog; card = null closes it
+      function fcSetEdit(card) {
         fcEdit = card ? card.id : null;
         if (!card) { $('editDlg').close(); return; }
         $('editDeck').value = card.deck; $('editFront').value = card.front; $('editBack').value = card.back;
         $('editDlg').showModal(); $('editFront').focus();
       }
-      let session = null; // { queue: [mã thẻ], flipped: bool }
+      let session = null; // { queue: [card ids], flipped: bool }
       const dueCards = () => mods.cards.filter((c) => c.due <= todayStr() && (!fcDeck || c.deck === fcDeck));
-      function gradeCard(card, grade) { // 0 Quên · 1 Khó · 2 Tốt · 3 Dễ
+      // 0 Again · 1 Hard · 2 Good · 3 Easy
+      function gradeCard(card, grade) {
         if (grade === 0) { card.lapses = (card.lapses || 0) + 1; card.ivl = 0; card.ease = Math.max(1.3, card.ease - 0.2); card.due = todayStr(); return; }
-        // luôn tăng ít nhất 1 ngày (không kẹt ở 1 ngày), tối đa 1 năm
+        // always grows by at least 1 day (never stuck at 1), capped at 1 year
         card.ivl = card.ivl ? Math.min(365, Math.max(card.ivl + 1, Math.round(card.ivl * [0, 1.2, card.ease, card.ease * 1.3][grade]))) : [0, 1, 2, 4][grade];
         if (grade === 3) card.ease += 0.1;
         card.due = keyOf(addDays(today, card.ivl));
       }
       function renderCards() {
         if (fcEdit && !mods.cards.some((c) => c.id === fcEdit)) fcSetEdit(null);
-        if (session) { // bỏ các thẻ đã bị xóa khỏi lượt đang học
+        // drop deleted cards from the current session
+        if (session) {
           const head = session.queue[0];
           session.queue = session.queue.filter((id) => mods.cards.some((c) => c.id === id));
           if (session.queue[0] !== head) session.flipped = false;
@@ -1504,7 +1515,7 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
       }
       async function fcGrade(grade) {
         if (fcBusy || !session) return;
-        if (!session.flipped) { fcFlip(); return; } // chưa lật: phím chấm điểm sẽ lật thẻ trước
+        if (!session.flipped) { fcFlip(); return; } // not flipped yet: grading keys flip the card first
         const current = session, scene = $('reviewBox').querySelector('.fc-scene');
         const card = mods.cards.find((c) => c.id === current.queue[0]);
         if (!card) return;
@@ -1517,9 +1528,9 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
         });
         fcBusy = false;
         if (session !== current || current.queue[0] !== card.id) return;
-        if (!current.all || grade === 0 || card.due <= todayStr()) gradeCard(card, grade); // ôn thêm không đẩy lịch của thẻ chưa đến hạn
+        if (!current.all || grade === 0 || card.due <= todayStr()) gradeCard(card, grade); // extra review doesn't push back cards that aren't due
         current.queue.shift();
-        if (grade === 0) current.queue.push(card.id); // Thẻ quên sẽ quay lại cuối lượt
+        if (grade === 0) current.queue.push(card.id); // Forgotten cards come back at the end of the session
         current.flipped = false; current.anim = 'next';
         persistMods();
         if (!current.queue.length) { session = null; showToast('🎉 Xong lượt ôn!'); fcBurst(40, innerWidth / 2, innerHeight / 3); }
@@ -1541,7 +1552,7 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
           1: () => fcGrade(0), 2: () => fcGrade(1), 3: () => fcGrade(2), 4: () => fcGrade(3),
           Escape: () => { session = null; renderCards(); },
         };
-        // bàn phím số (kể cả khi tắt NumLock) và bàn phím cần Shift để gõ số
+        // numpad (even with NumLock off) and keyboards that need Shift to type digits
         const digit = /^(?:Digit|Numpad)([1-4])$/.exec(event.code);
         const action = actions[digit ? digit[1] : event.key];
         if (!action) return;
@@ -1574,7 +1585,8 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
         if (drop) {
           event.preventDefault();
           const deck = drop.dataset.deldeck, count = mods.cards.filter((c) => c.deck === deck).length;
-          if (!drop.dataset.sure) { // bấm lần hai mới xóa (confirm() bị chặn trong khung xem trước)
+          // second click deletes (confirm() is blocked in the preview frame)
+          if (!drop.dataset.sure) {
             const label = drop.textContent;
             drop.dataset.sure = '1'; drop.textContent = `Bấm lần nữa để xóa ${count} thẻ`;
             setTimeout(() => { delete drop.dataset.sure; drop.textContent = label; }, 4000);
@@ -1586,7 +1598,7 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
           showToast(`Đã xóa bộ ${deck}`, () => { mods.cards = JSON.parse(before); persistMods(); route(); });
         }
       });
-      // giữ chữ đang gõ nếu danh sách được vẽ lại
+      // keep the typed text if the list is redrawn
       $('cardList').addEventListener('input', (event) => { if (fcRename && event.target.closest('.fc-rename')) fcRename.value = event.target.value; });
       $('cardList').addEventListener('keydown', (event) => { if (event.key === 'Escape' && fcRename) { fcRename = null; renderCards(); } });
       $('cardList').addEventListener('submit', (event) => {
@@ -1612,13 +1624,14 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
       }, true);
 
       $('editCancel').addEventListener('click', () => fcSetEdit(null));
-      $('editDlg').addEventListener('close', () => { fcEdit = null; }); // đóng bằng Esc
+      $('editDlg').addEventListener('close', () => { fcEdit = null; }); // closed with Esc
       $('editForm').addEventListener('submit', (event) => {
         event.preventDefault();
         const card = mods.cards.find((c) => c.id === fcEdit);
         const front = $('editFront').value.trim().normalize('NFC'), back = $('editBack').value.trim().normalize('NFC');
         if (!front || !back) { showToast('Cần nhập cả mặt trước và mặt sau.'); return; }
-        if (card) { // sửa: giữ nguyên lịch ôn
+        // editing: keep the review schedule
+        if (card) {
           if (card.front !== front) { delete card.example; exState.delete(card.id); exList.delete(card.id); }
           Object.assign(card, { deck: $('editDeck').value.trim().normalize('NFC') || 'Chung', front, back });
         }
@@ -1630,7 +1643,7 @@ const shown = inDeck.filter((c) => !q || norm(`${c.front} ${c.back} ${c.deck}`).
         if (c) fcSetEdit(c);
       });
 
-      /* ---------- Thẻ: tìm, ôn cả bộ, giọng đọc, nhập file, PDF ---------- */
+      /* ---------- Cards: search, study whole deck, voice, file import, PDF ---------- */
 $('fcSearch').addEventListener('input', () => renderCards());
 $('studyAllBtn').addEventListener('click', () => {
 const queue = mods.cards.filter((c) => !fcDeck || c.deck === fcDeck).map((c) => c.id);
@@ -1638,10 +1651,10 @@ for (let i = queue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() 
 session = { queue, flipped: false, all: true };
 renderCards();
 });
-// Câu ví dụ lấy từ Tatoeba (cần mạng), lưu kèm thẻ để lần sau dùng lại
+// Example sentences from Tatoeba (needs network), saved with the card for reuse
 const exList = new Map(), exState = new Map();
 const hasJa = (t) => /[\u3040-\u30ff\u3400-\u9fff]/.test(t);
-// Chỉ lấy từ chính: bỏ mọi phần trong ngoặc, rồi lấy cụm chữ Nhật đầu tiên
+// Take only the main word: drop bracketed parts, then take the first Japanese run
 const BRACKETS = /[（(\[［【「『〔｛{<＜《][^）)\]］】」』〕｝}>＞》]*[）)\]］】」』〕｝}>＞》]?/g;
 const jaWord = (text) => (text.replace(/[〜～~]/g, '').match(/[\u3040-\u30ff\u3400-\u9fff々]+/) || [''])[0];
 const wordOf = (card) => jaWord(card.front.replace(BRACKETS, ' ')) || jaWord(card.front);
@@ -1666,7 +1679,7 @@ if (!res.ok) throw new Error(res.status);
 return (await res.json()).data || [];
 };
 let found = await search(wordOf(card));
-if (!found.length && readingOf(card)) found = await search(readingOf(card)); // không có theo Kanji thì tìm theo cách đọc
+if (!found.length && readingOf(card)) found = await search(readingOf(card)); // nothing found by kanji, so search by reading
 const list = found.map((item) => {
 const all = (item.translations || []).flat();
 const tr = all.find((t) => t.lang === 'vie') || all.find((t) => t.lang === 'eng');
@@ -1694,12 +1707,12 @@ function speak(text) {
 if (!window.speechSynthesis) { showToast('Trình duyệt này không hỗ trợ giọng đọc.'); return; }
 const voices = speechSynthesis.getVoices(), voice = voices.find((v) => /^ja/i.test(v.lang));
 if (voices.length && !voice) { showToast('Máy chưa có giọng tiếng Nhật. Hãy cài thêm trong phần cài đặt giọng nói của máy.'); return; }
-const clean = text.replace(/[（(][^（()）]*[)）]/g, '').trim(); // bỏ cách đọc trong ngoặc để khỏi đọc hai lần
+const clean = text.replace(/[（(][^（()）]*[)）]/g, '').trim(); // drop the bracketed reading so it isn't read twice
 const u = new SpeechSynthesisUtterance(clean || text);
 u.lang = 'ja-JP'; u.rate = 0.9; if (voice) u.voice = voice;
 speechSynthesis.cancel(); speechSynthesis.speak(u);
 }
-window.speechSynthesis?.getVoices(); // nạp sẵn danh sách giọng
+window.speechSynthesis?.getVoices(); // preload the voice list
 $('page-the-ghi-nho').addEventListener('click', (event) => {
 const b = event.target.closest('[data-say]');
 const c = b && mods.cards.find((x) => x.id === b.dataset.say);
@@ -1721,7 +1734,8 @@ else cells[cells.length - 1] += ch;
 return cells.map((x) => x.trim().normalize('NFC'));
 });
 }
-function decodeFile(buf) { // UTF-8, UTF-16 (Excel) hoặc Shift_JIS
+// UTF-8, UTF-16 (Excel) or Shift_JIS
+function decodeFile(buf) {
 const b = new Uint8Array(buf);
 if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder('utf-16le').decode(buf);
 try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch { return new TextDecoder('shift_jis').decode(buf); }
@@ -1743,7 +1757,7 @@ added++;
 persistMods(); session = null; renderCards();
 showToast(`Đã nhập ${added} thẻ${skipped ? `, bỏ qua ${skipped} dòng trùng hoặc thiếu` : ''}.`, added ? () => { mods.cards = JSON.parse(before); persistMods(); renderCards(); } : null);
 });
-// Tải ví dụ còn thiếu, 4 thẻ một lượt
+// Fetch missing examples, 4 cards at a time
 let exBusy = false;
 async function fetchExamples(cards, button) {
 const missing = cards.filter((c) => !c.example && hasJa(c.front));
@@ -1768,17 +1782,17 @@ else showToast('Chưa lấy được ví dụ nào.');
 });
 $('fcPrintOpen').addEventListener('click', () => $('printDlg').showModal());
 $('fcPrintCancel').addEventListener('click', () => $('printDlg').close());
-// Trước khi in: tải ví dụ còn thiếu, mất mạng thì vẫn in phần đang có
+// Before printing: fetch missing examples; offline still prints what exists
 $('fcPdfBtn').addEventListener('click', async () => {
 const deck = $('fcPdfDeck').value;
 if (!printCards(deck).length) { showToast('Không có thẻ hay quên nào để in.'); return; }
 if ($('fcPdfMode').value !== 'ex') await fetchExamples(printCards(deck), $('fcPdfBtn'));
-if (!$('printDlg').open) return; // đã bấm Hủy trong lúc đang tải
+if (!$('printDlg').open) return; // Cancel was pressed while loading
 $('printDlg').close();
 cardPrint = deck; buildCardSheet(); window.print();
 });
 
-/* ---------- Sổ ghi chép: danh sách + soạn thảo, tự động lưu ---------- */
+/* ---------- Notebook: list + editor, auto-save ---------- */
       let nbId = null, nbTimer = null;
       function renderNotes(listOnly) {
         const q = norm($('nbSearch').value.trim());
@@ -1806,7 +1820,7 @@ $('tblBar').hidden = !note;
         $('nbPin').classList.toggle('on', Boolean(note.pinned));
       }
       const nbText = (n) => (n.format === 'html' ? noteToText(sanitizeNoteHtml(n.body)) : n.body);
-      // Thanh định dạng: nhân bản từ ghi chú bên lịch
+      // Formatting toolbar: cloned from the calendar note
       let nbRange = null;
       const nbTools = document.querySelector('.note-toolbar').cloneNode(true);
       nbTools.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
@@ -1828,7 +1842,7 @@ $('tblBar').hidden = !note;
         if (!document.execCommand(command, false, value ?? null) && command === 'hiliteColor') document.execCommand('backColor', false, value);
         saveNotebook();
       }
-      nbTools.addEventListener('mousedown', (event) => { if (!event.target.closest('input')) event.preventDefault(); }); // Giữ vùng chọn
+      nbTools.addEventListener('mousedown', (event) => { if (!event.target.closest('input')) event.preventDefault(); }); // Keep the selection
       nbTools.addEventListener('click', (event) => {
         const tile = event.target.closest('[data-c]');
         const button = event.target.closest('button');
@@ -1897,8 +1911,8 @@ $('tblBar').hidden = !note;
       });
       $('nbDel').addEventListener('click', () => { const id = nbId; nbId = null; removeItem('notes', id, 'ghi chép'); });
 
-      /* ---------- Bảng trong Sổ ghi chép ---------- */
-let tblCell = null; // ô đang đặt con trỏ
+      /* ---------- Tables in the Notebook ---------- */
+let tblCell = null; // cell holding the cursor
 document.addEventListener('selectionchange', () => {
 const node = window.getSelection().anchorNode;
 if (!node || !$('nbBody').contains(node)) return;
@@ -1906,8 +1920,9 @@ tblCell = (node.nodeType === 1 ? node : node.parentElement).closest('td, th');
 if (tblCell && !$('nbBody').contains(tblCell)) tblCell = null;
 drawTbl();
 });
-$('tblBar').addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); }); // giữ con trỏ
-function drawTbl() { // mở: đang ở trong ô thì hiện nút sửa, không thì hiện ô tạo bảng
+$('tblBar').addEventListener('mousedown', (event) => { if (event.target.closest('button')) event.preventDefault(); }); // keep the cursor
+// opening: inside a cell show edit buttons, otherwise show the create-table inputs
+function drawTbl() {
 const open = $('tblOpen').getAttribute('aria-expanded') === 'true', inCell = Boolean(tblCell?.isConnected);
 $('tblNew').hidden = !open || inCell;
 $('tblEdit').hidden = !open || !inCell;
@@ -1920,7 +1935,7 @@ const size = (id, max) => Math.min(max, Math.max(1, Math.floor(Number($(id).valu
 const row = '<tr>' + '<td><br></td>'.repeat(size('tblCols', 10)) + '</tr>';
 beginInsert(true);
 const table = tblCell?.isConnected && tblCell.closest('table');
-if (table) { const after = document.createRange(); after.setStartAfter(table); after.collapse(true); insertAt.range = after; } // không lồng bảng trong bảng
+if (table) { const after = document.createRange(); after.setStartAfter(table); after.collapse(true); insertAt.range = after; } // no nested tables
 insertHtml(`<table><tbody>${row.repeat(size('tblRows', 30))}</tbody></table><div><br></div>`);
 setTbl(false);
 });
@@ -1933,12 +1948,13 @@ if (action === 'row') { const copy = tr.cloneNode(true); [...copy.cells].forEach
 else if (action === 'col') rows.forEach((r) => { const at = r.cells[col]; if (at) { const c = document.createElement(at.tagName); c.innerHTML = '<br>'; at.after(c); } });
 else if (action === 'delrow' && rows.length > 1) tr.remove();
 else if (action === 'delcol' && tr.cells.length > 1) rows.forEach((r) => r.cells[col]?.remove());
-else table.remove(); // xóa bảng, hoặc xóa hàng / cột cuối cùng
+else table.remove(); // delete the table, or deleting the last row / column
 if (!tblCell.isConnected) { tblCell = null; drawTbl(); }
 saveNotebook();
 if (action.startsWith('del')) showToast('Đã xóa', () => { if (nbId !== id) return; $('nbBody').innerHTML = before; saveNotebook(); });
 });
-$('nbBody').addEventListener('keydown', (event) => { // Tab chuyển ô
+// Tab moves between cells
+$('nbBody').addEventListener('keydown', (event) => {
 if (event.key !== 'Tab' || !tblCell?.isConnected) return;
 const cells = [...tblCell.closest('table').querySelectorAll('td, th')];
 const next = cells[cells.indexOf(tblCell) + (event.shiftKey ? -1 : 1)];
@@ -1948,7 +1964,7 @@ const range = document.createRange(); range.selectNodeContents(next); range.coll
 const sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(range);
 });
 
-/* ---------- Logo chính thức (cần mạng); không tải được thì giữ biểu tượng cũ ---------- */
+/* ---------- Official logos (needs network); keep the old icon if loading fails ---------- */
 document.querySelectorAll('#page-cong-cu .tool').forEach((link) => {
 const url = new URL(link.href);
 const product = url.hostname === 'docs.google.com' && { document: 'docs', spreadsheets: 'sheets', presentation: 'slides', forms: 'forms' }[url.pathname.split('/')[1]];
@@ -1959,7 +1975,7 @@ img.src = product ? `https://www.gstatic.com/images/branding/product/2x/${produc
 : `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=64`;
 });
 
-/* ---------- Công cụ: tìm trên Google, YouTube, GitHub (Enter = Google) ---------- */
+/* ---------- Tools: search Google, YouTube, GitHub (Enter = Google) ---------- */
 $('webSearch').addEventListener('submit', (event) => {
 event.preventDefault();
 const q = $('webQuery').value.trim();
@@ -1968,8 +1984,8 @@ const engine = (event.submitter || $('webSearch').querySelector('[data-engine]')
 window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
 });
 
-/* ---------- Chèn link và ảnh (ghi chú lịch + Sổ ghi chép) ---------- */
-      let insertAt = null; // Ô đang chèn: { area, range, id, inNotebook }
+/* ---------- Insert link and image (calendar note + Notebook) ---------- */
+      let insertAt = null; // Insert target: { area, range, id, inNotebook }
       function beginInsert(inNotebook, extra) {
         const area = extra ? extra.area : inNotebook ? $('nbBody') : noteEditor;
         const range = extra ? extra.range : inNotebook ? nbRange : savedNoteRange;
@@ -1977,7 +1993,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
       }
       function insertHtml(html) {
         const target = insertAt;
-        // Đã chuyển sang ngày / ghi chép khác trong lúc chờ thì bỏ qua, tránh chèn nhầm chỗ
+        // Skip if the day / note changed while waiting, to avoid inserting in the wrong place
         if (!target || (!target.extra && target.id !== (target.inNotebook ? nbId : selKey()))) return;
         target.area.focus();
         const selection = window.getSelection();
@@ -2016,7 +2032,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
       });
       $('linkCancel').addEventListener('click', () => $('linkDlg').close());
 
-      // Ảnh được thu nhỏ (tối đa 900px, JPEG) để đỡ tốn bộ nhớ trình duyệt
+      // Shrink images (max 900px, JPEG) to save browser storage
       function shrinkImage(file) {
         return new Promise((resolve, reject) => {
           const url = URL.createObjectURL(file), image = new Image();
@@ -2057,7 +2073,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
           if (button.dataset.insert === 'link') openLinkDialog(); else $('imageInput').click();
         });
       });
-      // Trình soạn thảo dùng chung cho nơi khác (bảng thông báo): cùng thanh công cụ với ghi chú
+      // Shared editor for other places (announcement board): same toolbar as notes
       window.RICH_EDITOR = {
         clean: sanitizeNoteHtml,
         attach(box, area) {
@@ -2092,7 +2108,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
             const data = event.clipboardData || event.dataTransfer;
             const file = [...(data?.files || [])].find((f) => f.type.startsWith('image/'));
             if (file) { event.preventDefault(); beginInsert(false, extra); addImage(file); return; }
-            event.preventDefault(); // chỉ dán/thả chữ thuần
+            event.preventDefault(); // paste/drop plain text only
             document.execCommand('insertText', false, data.getData('text/plain'));
           };
           area.addEventListener('paste', take);
@@ -2100,7 +2116,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         },
       };
 
-      // Dán hoặc kéo thả ảnh trực tiếp vào ô ghi chú
+      // Paste or drag-and-drop images straight into the note box
       [[noteEditor, false], [$('nbBody'), true]].forEach(([area, inNotebook]) => {
         const take = (event, data) => {
           const file = [...(data?.files || [])].find((f) => f.type.startsWith('image/'));
@@ -2119,10 +2135,10 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         area.addEventListener('input', hideItemBar);
       });
 
-      // Thanh nhỏ khi bấm vào link hoặc ảnh: mở / gỡ / xóa
+      // Small bar when a link or image is clicked: open / unlink / delete
       const itemBar = document.createElement('div');
       itemBar.className = 'item-bar'; itemBar.hidden = true;
-      document.documentElement.appendChild(itemBar); // ngoài body để không bị phóng theo cỡ chữ
+      document.documentElement.appendChild(itemBar); // outside body so it isn't scaled with the font size
       function hideItemBar() { itemBar.hidden = true; }
       function showItemBar(item, inNotebook) {
         const isLink = item.tagName === 'A';
@@ -2149,12 +2165,13 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
       window.addEventListener('scroll', hideItemBar, true);
       window.addEventListener('hashchange', hideItemBar);
 
-      /* ---------- Chi tiêu: thu/chi theo tháng, tổng hợp theo danh mục ---------- */
+      /* ---------- Money: monthly income/expenses, totals by category ---------- */
       let mvYear = today.getFullYear(), mvMonth = today.getMonth();
       const CATS = ['🍜 Ăn uống', '🚌 Đi lại', '📚 Học tập', '🛍 Mua sắm', '🎮 Giải trí', '💊 Sức khỏe', '📦 Khác'];
       $('mvCat').innerHTML = CATS.map((c) => `<option value="${c}">${c}</option>`).join('');
       $('mvDate').value = todayStr();
-      function parseMoney(text) { // 50k · 1,5tr · 150000 · 1.500.000
+      // 50k · 1,5tr · 150000 · 1.500.000
+      function parseMoney(text) {
         const t = text.toLowerCase().replace(/[\s₫đ]/g, '');
         let m = t.match(/^(\d+(?:[.,]\d+)?)(k|tr|m)$/);
         if (m) return Math.round(Number(m[1].replace(',', '.')) * { k: 1e3, tr: 1e6, m: 1e6 }[m[2]]);
@@ -2182,13 +2199,13 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         if (!amount) { showToast('Số tiền chưa hợp lệ, ví dụ: 50k, 1,5tr hoặc 150000.'); return; }
         const type = $('mvType').value, date = $('mvDate').value || todayStr();
         mods.money.push({ id: uid(), date, amount, type, cat: type === 'in' ? '💰 Thu nhập' : $('mvCat').value, note: $('mvNote').value.trim().normalize('NFC') });
-        mvYear = Number(date.slice(0, 4)); mvMonth = Number(date.slice(5, 7)) - 1; // Chuyển tới tháng của giao dịch vừa thêm
+        mvYear = Number(date.slice(0, 4)); mvMonth = Number(date.slice(5, 7)) - 1; // Jump to the month of the transaction just added
         $('mvAmount').value = ''; $('mvNote').value = ''; $('mvAmount').focus();
         persistMods(); renderMoney();
       });
       $('mvList').addEventListener('click', (event) => { const del = event.target.closest('[data-del]'); if (del) removeItem('money', del.dataset.del, 'giao dịch'); });
 
-      /* ---------- Học tập: môn học, đếm ngược thi, giờ học theo tuần, bài tập ---------- */
+      /* ---------- Study: subjects, exam countdown, weekly study hours, homework ---------- */
       const fmtMinutes = (m) => (m >= 60 ? `${Math.floor(m / 60)} giờ ${m % 60 ? m % 60 + ' phút' : ''}`.trim() : `${m} phút`);
       function weekMinutes(subject) {
         const monday = addDays(today, -((today.getDay() + 6) % 7));
@@ -2255,8 +2272,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         persistMods(); renderStudy();
       });
 
-      /* ---------- Bộ định tuyến: mỗi mô-đun một trang (địa chỉ #thoi-quen, #the-ghi-nho, …) ---------- */
-      /* ---------- Dashboard: tổng hợp, chỉ đọc ---------- */
+      /* ---------- Dashboard: read-only summary ---------- */
       function renderDashboard() {
         const pct = (n, d) => (d ? Math.min(100, Math.round((n / d) * 100)) : 0);
         const bar = (n, d) => `<span class="bar"><i style="width:${pct(n, d)}%"></i></span>`;
@@ -2307,7 +2323,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         const group = (icon, title, list, empty) => `<div class="db-group"><div class="db-sub"><span>${icon}</span><b>${title}</b><span>${list.filter((x) => x.done).length}/${list.length}</span></div>`
           + (list.map((x) => `<label class="db-check ${x.done ? 'done' : ''}"><input type="checkbox" data-src="${x.src}" data-ref="${x.ref}" ${x.done ? 'checked' : ''} /><span class="task-text">${escapeHtml(x.text)}</span></label>`).join('') || hint(empty)) + '</div>';
 
-        const hero = document.querySelector('#page-dashboard .db-hero'); // giữ lại trước khi vẽ lại lưới
+        const hero = document.querySelector('#page-dashboard .db-hero'); // hold on to it before redrawing the grid
 $('dbGrid').innerHTML =
           `<div class="db today"><h3><a href="#lich">Công việc hôm nay</a></h3>${num(items.length - done)}${hint('việc chưa xong')}`
           + group('📋', 'Nhiệm vụ', items.filter((x) => x.src !== 'habit'), 'Chưa có việc nào.')
@@ -2318,16 +2334,16 @@ $('dbGrid').innerHTML =
           + card('chi-tieu', 'Thu chi tháng này', `<span class="hint">Chi</span>${num(money(out))}` + hint(`Thu: ${money(income)}`) + hint(`Còn lại: ${money(income - out)}`) + (income ? bar(out, income) : ''))
           + card('hoc-tap', 'Mục tiêu học trong tuần', goals || hint('Đặt số giờ mỗi tuần cho môn học để theo dõi.'))
           + card('so-ghi-chep', 'Hoạt động gần đây', recent || hint('Chưa có hoạt động nào.'));
-        const left = document.createElement('div'); // cột trái: lời chào + công việc hôm nay
+        const left = document.createElement('div'); // left column: greeting + today's tasks
 left.className = 'db-left';
 left.append(hero, $('dbGrid').querySelector('.db.today'));
 $('dbGrid').prepend(left);
 decorateDashboard(done, items.length);
       }
 
-      // Gà con phụ kiện, lời cổ vũ và sao thưởng
-      // Kawai: gà con; chủ đề khác: đúng biểu tượng của trang Lịch; Đơn giản: không hiện
+      // Mascot accessories, cheering message and reward stars
       const themeIcon = (step) => (BUDDY_COPY[meta.style] ? BUDDY_COPY[meta.style][step][0] : '');
+      // Kawai: chick; other themes: same icon as the Calendar page; Plain: hidden
       const pet = (prop, mood = 'going', step = ['rest', 'start', 'going', 'done'].indexOf(mood)) => {
         if (meta.style === 'tet') return `${goatSvg(mood)}<i aria-hidden="true">${prop}</i>`;
 if (meta.style === 'ocean') return `${whaleSvg(mood)}<i aria-hidden="true">${prop}</i>`;
@@ -2368,7 +2384,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
       $('styleSel').addEventListener('change', () => setTimeout(() => { paintPets(); route(); }));
       window.addEventListener('hashchange', paintPets);
 
-      // Tích nhanh: ghi vào cùng dữ liệu với trang Lịch và Thói quen
+      // Quick check: writes to the same data as the Calendar and Habits pages
       $('dbGrid').addEventListener('change', (event) => {
         const { src, ref } = event.target.dataset;
         if (!src) return;
@@ -2385,14 +2401,14 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
           persistMeta();
         } else mutate(key, (data) => { data.tasks[Number(ref)].done = checked; });
         refresh();
-        $('dbGrid').classList.add('still'); // không chạy lại hiệu ứng mở trang
+        $('dbGrid').classList.add('still'); // don't replay the page-open animation
         renderDashboard();
         $('dbGrid').querySelector(`[data-src="${src}"][data-ref="${ref}"]`)?.focus();
       });
       window.addEventListener('hashchange', () => $('dbGrid').classList.remove('still'));
 
-      /* ---------- Báo cáo tháng: chỉ đọc ---------- */
-      let rpOffset = 0; // 0 = tháng này, -1 = tháng trước
+      /* ---------- Monthly report: read-only ---------- */
+      let rpOffset = 0; // 0 = this month, -1 = last month
       function renderReport() {
         const first = new Date(today.getFullYear(), today.getMonth() + rpOffset, 1);
         const length = rpOffset === 0 ? today.getDate() : new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
@@ -2430,6 +2446,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
       $('rpPrev').addEventListener('click', () => { rpOffset--; renderReport(); });
       $('rpNext').addEventListener('click', () => { rpOffset++; renderReport(); });
 
+      /* ---------- Router: one page per module (#thoi-quen, #the-ghi-nho, …) ---------- */
       const PAGES = ['bao-cao', 'dashboard', 'lich', 'thoi-quen', 'the-ghi-nho', 'so-ghi-chep', 'chi-tieu', 'hoc-tap', 'cong-cu', 'bao-loi', 'chat'];
       const PAGE_RENDER = { 'bao-cao': renderReport, dashboard: renderDashboard, 'thoi-quen': renderHabits, 'the-ghi-nho': renderCards, 'so-ghi-chep': () => renderNotes(), 'chi-tieu': renderMoney, 'hoc-tap': renderStudy };
       let currentPage = 'lich';
@@ -2439,7 +2456,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         currentPage = PAGES.includes(wanted) ? wanted : 'lich';
         PAGES.forEach((page) => { $('page-' + page).hidden = page !== currentPage; });
         document.querySelectorAll('.tab').forEach((tab) => tab.classList.toggle('on', tab.getAttribute('href') === '#' + currentPage));
-        // Điện thoại: cuộn thanh trang để mục đang mở luôn nằm trong tầm nhìn
+        // Phones: scroll the tab bar so the open tab stays in view
         const nav = document.querySelector('.tabs'), on = nav.querySelector('.tab.on');
         if (on) { const a = on.getBoundingClientRect(), b = nav.getBoundingClientRect(); nav.scrollLeft += (a.left + a.width / 2) - (b.left + b.width / 2); }
         if (PAGE_RENDER[currentPage]) PAGE_RENDER[currentPage]();
@@ -2447,7 +2464,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
       }
       window.addEventListener('hashchange', route);
 
-      /* ---------- Hiệu ứng button chuyển trang (chuột và cảm ứng) ---------- */
+      /* ---------- Tab button effects (mouse and touch) ---------- */
       const calm = matchMedia('(prefers-reduced-motion: reduce)');
       document.querySelectorAll('.tab').forEach((tab) => {
         const label = document.createElement('span');
@@ -2478,7 +2495,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
           if ((calm.matches || isLite())) return;
           const box = tab.getBoundingClientRect();
           const size = Math.max(box.width, box.height) * 2.2;
-          const zoom = box.width / tab.offsetWidth || 1; // bù cỡ chữ (zoom)
+          const zoom = box.width / tab.offsetWidth || 1; // compensate for font size (zoom)
           const ripple = document.createElement('i');
           ripple.className = 'tab-ripple';
           ripple.setAttribute('aria-hidden', 'true');
@@ -2488,18 +2505,18 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         });
         tab.addEventListener('pointerup', (event) => {
           tab.classList.remove('press');
-          if (event.pointerType !== 'mouse') setTimeout(reset, 180); // cảm ứng: nảy lại rồi trở về
+          if (event.pointerType !== 'mouse') setTimeout(reset, 180); // touch: bounce, then return
         });
       });
       window.addEventListener('hashchange', () => {
         const page = $('page-' + currentPage);
         page.classList.remove('page-enter');
-        void page.offsetWidth; // chạy lại animation
+        void page.offsetWidth; // restart the animation
         page.classList.add('page-enter');
         page.addEventListener('animationend', (event) => { if (event.target === page) page.classList.remove('page-enter'); }, { once: true });
       });
 
-      // Ô lịch được vẽ lại sau khi bấm, nên gắn hiệu ứng nảy vào ô mới được chọn
+      // Calendar cells are redrawn after a click, so the bounce goes on the newly selected cell
       grid.addEventListener('click', () => {
         const cell = grid.querySelector('.day.selected');
         if (!cell) return;
@@ -2507,7 +2524,7 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         cell.addEventListener('animationend', () => cell.classList.remove('day-bounce'), { once: true });
       });
 
-      /* ---------- Hiệu ứng đổi kiểu xem và chuyển tháng ---------- */
+      /* ---------- View switch and month change effects ---------- */
       const seg = document.querySelector('.seg');
       const pill = document.createElement('span');
       pill.className = 'seg-pill';
@@ -2519,23 +2536,25 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         pill.style.left = `${on.offsetLeft}px`;
         pill.style.width = `${on.offsetWidth}px`;
       }
-      // Theo dõi nút đang chọn và kích thước (đổi ngôn ngữ, cỡ chữ, giao diện)
+      // Watch the selected button and sizes (language, font size, theme changes)
       const segWatch = new MutationObserver(movePill), segSize = new ResizeObserver(movePill);
       seg.querySelectorAll('button').forEach((b) => { segWatch.observe(b, { attributes: true, attributeFilter: ['class'] }); segSize.observe(b); });
 
       const smooth = 'cubic-bezier(.22, 1, .36, 1)';
-      seg.addEventListener('click', (event) => { // Các ô lịch hiện ra lần lượt
+      // Calendar cells appear one after another
+      seg.addEventListener('click', (event) => {
         if (!event.target.closest('[data-view]') || (calm.matches || isLite())) return;
         grid.querySelectorAll('.day').forEach((cell, i) => cell.animate([{ opacity: 0, scale: '.8', translate: '0 12px', offset: 0 }], { duration: 380, delay: i * 12, easing: smooth, fill: 'backwards' }));
       });
-      [['prevMonth', -1], ['nextMonth', 1]].forEach(([id, dir]) => $(id).addEventListener('click', () => { // Lịch trượt theo hướng bấm
+      // Calendar slides in the clicked direction
+      [['prevMonth', -1], ['nextMonth', 1]].forEach(([id, dir]) => $(id).addEventListener('click', () => {
         if ((calm.matches || isLite())) return;
         [grid, $('monthTitle')].forEach((el) => el.animate([{ opacity: 0, translate: `${dir * 40}px 0`, offset: 0 }], { duration: 380, easing: smooth }));
       }));
 
-      /* ---------- Âm thanh nút bấm (tạo bằng Web Audio, không cần file) ---------- */
+      /* ---------- Button click sounds (Web Audio, no files needed) ---------- */
       let clickCtx = null;
-      // Mỗi loại: dạng sóng, âm lượng, độ dài mỗi nốt, khoảng cách giữa các nốt, các nốt [tần số đầu, tần số cuối]
+      // Each type: waveform, volume, note length, gap between notes, notes [start freq, end freq]
       const SOUNDS = {
         normal: ['sine', 0.12, 0.07, 0, [[660, 330]]],
         tab: ['sine', 0.12, 0.14, 0.07, [[523, 523], [784, 784]]],
@@ -2543,10 +2562,10 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
         check: ['triangle', 0.13, 0.05, 0.05, [[1200, 1200], [1600, 1600]]],
         add: ['triangle', 0.15, 0.09, 0.07, [[587, 587], [880, 880]]],
         remove: ['sawtooth', 0.06, 0.16, 0, [[300, 90]]],
-        grade0: ['square', 0.06, 0.16, 0.13, [[220, 200], [165, 130]]], // Quên
-        grade1: ['triangle', 0.15, 0.13, 0.11, [[370, 370], [330, 330]]], // Khó
-        grade2: ['sine', 0.15, 0.13, 0.09, [[523, 523], [659, 659]]], // Tốt
-        grade3: ['sine', 0.15, 0.16, 0.08, [[659, 659], [784, 784], [1047, 1047], [1319, 1319]]], // Dễ
+        grade0: ['square', 0.06, 0.16, 0.13, [[220, 200], [165, 130]]], // Again
+        grade1: ['triangle', 0.15, 0.13, 0.11, [[370, 370], [330, 330]]], // Hard
+        grade2: ['sine', 0.15, 0.13, 0.09, [[523, 523], [659, 659]]], // Good
+        grade3: ['sine', 0.15, 0.16, 0.08, [[659, 659], [784, 784], [1047, 1047], [1319, 1319]]], // Easy
       };
       function soundKind(el) {
         if (el.dataset.grade !== undefined) return 'grade' + el.dataset.grade;
@@ -2573,22 +2592,22 @@ if (meta.style === 'iras' || meta.style === 'game') return `${buddySvg(mood)}<i 
             osc.connect(gain); gain.connect(clickCtx.destination);
             osc.start(at); osc.stop(at + length + 0.01);
           });
-        } catch { /* trình duyệt chặn âm thanh: bỏ qua */ }
+        } catch { /* browser blocked audio: ignore */ }
       }
       const sfxVolume = () => (Number.isFinite(meta.sfxVol) ? meta.sfxVol : 100) / 100;
 $('sfxVol').value = sfxVolume() * 100;
 $('sfxVol').addEventListener('input', (event) => { meta.sfxVol = Number(event.target.value); persistMeta(); });
-$('sfxVol').addEventListener('change', () => clickSound()); // nghe thử mức vừa chọn
+$('sfxVol').addEventListener('change', () => clickSound()); // preview the chosen volume
 const drawSound = () => { $('soundBtn').textContent = meta.sound === false ? '🔇 Tắt' : '🔊 Bật'; };
       $('soundBtn').addEventListener('click', () => { meta.sound = meta.sound === false; persistMeta(); drawSound(); clickSound(); });
       document.addEventListener('click', (event) => {
         const el = event.target.closest('button:not(#soundBtn), .tab, .day, input[type="checkbox"]');
         if (el) clickSound(soundKind(el));
-      }, true); // Bắt ở pha capture để vẫn kêu khi nút bị vẽ lại
+      }, true); // Capture phase, so it still sounds when the button is redrawn
       drawSound();
 
-      /* ---------- Nhạc nền theo chủ đề: tự tạo bằng Web Audio ----------
-         notes: nửa cung tính từ nốt gốc; beat: mili giây mỗi nhịp; len: độ ngân (giây) */
+      /* ---------- Theme background music: generated with Web Audio ----------
+         notes: semitones from the root; beat: ms per beat; len: sustain (seconds) */
       const TUNES = {
 tet: { root: 294, beat: 380, len: 0.6, wave: 'triangle', notes: [0, 2, 4, 7, 9, 7, 4, 7, 12, 9, 7, 4, 2, 4, 2, 0] },
 game: { root: 523, beat: 220, len: 0.18, wave: 'square', notes: [0, 4, 7, 12, 7, 4, 7, 12, 5, 9, 12, 17, 12, 9, 7, 4, 2, 5, 9, 14, 9, 5, 7, 11, 14, 11, 7, 4, 0, 7, 0, -5] },
@@ -2599,7 +2618,7 @@ game: { root: 523, beat: 220, len: 0.18, wave: 'square', notes: [0, 4, 7, 12, 7,
         galaxy: { root: 165, beat: 1100, len: 4, wave: 'sine', notes: [0, 7, 15, 19, 22, 14, 10, 12] },
         bar: { root: 147, beat: 500, len: 0.8, wave: 'triangle', notes: [0, 3, 7, 9, 10, 9, 7, 3, 5, 9, 12, 15, 7, 11, 14, 11] },
       };
-      // Mỗi bài mới: p = các câu nhạc 8 nhịp ("." là nghỉ), form = thứ tự câu, bass = 2 nốt trầm mỗi câu; dài 52 giây rồi lặp
+      // Newer songs: p = 8-beat phrases ("." is a rest), form = phrase order, bass = 2 low notes per phrase; 52 seconds, then loops
 const song = (name, root, len, wave, form, p, bass) => {
 const notes = [...form].flatMap((k) => p['ABC'.indexOf(k)].split(' ').map((n) => (n === '.' ? null : Number(n))));
 const low = [...form].flatMap((k) => bass.split('|')['ABC'.indexOf(k)].split(' ').map(Number));
@@ -2646,7 +2665,8 @@ let music = null, musicTimer = null, beatNo = 0;
         osc.connect(gain); gain.connect(master);
         osc.start(now); osc.stop(now + len);
       }
-      function makeWaves(ctx, master) { // Tiếng sóng: tiếng ồn lọc trầm, to nhỏ chậm rãi
+      // Wave sound: low-pass noise swelling slowly
+      function makeWaves(ctx, master) {
         const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
         buffer.getChannelData(0).forEach((_, i, data) => { data[i] = Math.random() * 2 - 1; });
         const src = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), swell = ctx.createGain(), mix = ctx.createGain();
@@ -2658,7 +2678,7 @@ let music = null, musicTimer = null, beatNo = 0;
         src.start(); lfo.start();
         return mix;
       }
-      // Cân âm lượng: hệ số đo sẵn cho từng bài (khóa: nốt gốc/độ ngân/nhịp) để các bài to ngang nhau
+      // Loudness balance: pre-measured gain per song (key: root/sustain/beat) so songs are equally loud
 const GAINS = {"294/0.6/380":0.81,"392/0.45/406":0.99,"262/2/813":0.69,"523/0.18/220":0.78,"330/0.2/406":1.11,"392/0.4/542":0.98,"523/0.7/320":0.71,"349/1.4/542":0.64,"392/2.4/813":0.64,"262/2.2/900":0.6,"262/1.6/542":0.6,"294/0.9/542":0.82,"392/0.5/420":0.9,"523/1.1/542":0.69,"392/0.35/406":1.14,"220/3.5/1400":0.6,"220/2.8/813":0.63,"247/1.5/542":0.74,"165/4/1100":0.52,"165/3.5/813":0.7,"196/2.2/542":0.54,"147/0.8/500":0.88,"147/1.6/542":0.76,"196/0.45/406":1.08};
 const trackGain = (tune) => GAINS[`${tune.root}/${tune.len}/${tune.beat}`] || 1;
 function playBeat() {
@@ -2669,7 +2689,7 @@ const tune = extra || TUNES[meta.style] || TUNES.plain;
           music.master.gain.value = volume();
           music.waves.gain.value = meta.style === 'ocean' ? 1 : 0;
           if (note !== null) tone(tune.root * 2 ** (note / 12), tune.len, tune.wave, 0.12 * trackGain(tune));
-          if (beatNo % 4 === 0) tone((tune.root / 2) * 2 ** ((tune.low ? tune.low[Math.floor(beatNo / 4) % tune.low.length] : tune.notes[0]) / 12), tune.len * 1.5, 'sine', 0.1 * trackGain(tune)); // Bè trầm
+          if (beatNo % 4 === 0) tone((tune.root / 2) * 2 ** ((tune.low ? tune.low[Math.floor(beatNo / 4) % tune.low.length] : tune.notes[0]) / 12), tune.len * 1.5, 'sine', 0.1 * trackGain(tune)); // Bass line
           beatNo++;
         }
         musicTimer = setTimeout(playBeat, tune.beat);
@@ -2685,7 +2705,7 @@ const tune = extra || TUNES[meta.style] || TUNES.plain;
           }
           music.ctx.resume();
           playBeat();
-        } catch { /* trình duyệt chặn âm thanh: bỏ qua */ }
+        } catch { /* browser blocked audio: ignore */ }
       }
       function stopMusic() { clearTimeout(musicTimer); musicTimer = null; music?.ctx.suspend(); }
       const drawMusic = () => {
@@ -2693,7 +2713,8 @@ $('musicBtn').textContent = meta.music ? '🎵 Đang phát' : '🔇 Tắt';
 $('trackSel').innerHTML = trackList().map((t, i) => `<option value="${i}">${t.name || t}</option>`).join('');
 $('trackSel').value = String(trackNo());
 };
-function restartTrack() { // phát lại từ đầu khi đổi bài hoặc đổi chủ đề
+// restart when the song or theme changes
+function restartTrack() {
 beatNo = 0; drawMusic();
 if (musicTimer) { clearTimeout(musicTimer); playBeat(); }
 }
@@ -2708,14 +2729,14 @@ $('trackSel').addEventListener('change', (event) => { meta.tracks = { ...meta.tr
       $('musicBtn').addEventListener('click', () => { meta.music = !meta.music; persistMeta(); drawMusic(); if (meta.music) startMusic(); else stopMusic(); });
       $('musicVol').value = volume() * 100;
       $('musicVol').addEventListener('input', (event) => { meta.musicVol = Number(event.target.value); persistMeta(); if (music) music.master.gain.value = volume(); });
-      // Trình duyệt chỉ cho phát sau khi người dùng tương tác: nếu đã bật từ trước thì phát ở cú bấm đầu tiên
+      // Browsers only allow playback after user interaction: if already on, start on the first click
       document.addEventListener('pointerdown', (event) => { if (!event.target.closest('#musicBtn')) startMusic(); });
       drawMusic();
 
-      /* ---------- Nền động theo chủ đề (canvas): Đại dương, Thiên hà, Quán bar ---------- */
+      /* ---------- Animated theme backgrounds (canvas) ---------- */
       const scene = document.createElement('canvas');
       scene.id = 'scene'; scene.setAttribute('aria-hidden', 'true');
-      document.documentElement.appendChild(scene); // Đặt ngoài body để không bị phóng theo cỡ chữ
+      document.documentElement.appendChild(scene); // Placed outside body so it isn't scaled with the font size
       const pen = scene.getContext && scene.getContext('2d');
       const bits = Array.from({ length: 140 }, () => ({ x: Math.random(), y: Math.random(), r: Math.random(), v: 0.3 + Math.random() }));
       const still = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2731,7 +2752,8 @@ $('trackSel').addEventListener('change', (event) => { meta.tracks = { ...meta.tr
         pen.fillStyle = g; pen.fillRect(0, 0, scene.width, h);
       };
       const SCENES = {
-tet(t, w, h) { // cánh hoa đào và hoa mai rơi
+// falling peach and apricot blossoms
+tet(t, w, h) {
 const c = scene.getContext('2d'); c.clearRect(0, 0, w, h);
 for (let i = 0; i < 28; i++) {
 const x = (i * 173 + Math.sin(t + i) * 30 + w) % w, y = (t * (20 + i % 5 * 8) + i * 89) % (h + 30) - 15, r = 4 + i % 3;
@@ -2740,7 +2762,8 @@ for (let k = 0; k < 5; k++) { c.rotate(Math.PI * 0.4); c.beginPath(); c.ellipse(
 c.restore();
 }
 },
-game(t, w, h, dark) { // mây pixel, đồng xu và sao trôi
+// drifting pixel clouds, coins and stars
+game(t, w, h, dark) {
 const c = scene.getContext('2d'); c.clearRect(0, 0, w, h);
 c.fillStyle = dark ? 'rgba(150,135,220,.25)' : 'rgba(255,255,255,.85)';
 for (let i = 0; i < 6; i++) { const x = ((i * 310 + t * (8 + i * 2)) % (w + 200)) - 120, y = 40 + (i * 137) % (h * 0.8); c.fillRect(x, y, 96, 24); c.fillRect(x + 16, y - 16, 48, 16); c.fillRect(x + 56, y - 8, 24, 8); }
@@ -2748,18 +2771,21 @@ for (let i = 0; i < 14; i++) { const x = (i * 211) % w, y = h - ((t * (14 + i % 
 },
         ocean(t, w, h, dark) {
           sky(h, dark ? '#0a3550' : '#dff6fd', dark ? '#02101b' : '#66bfdc');
-          for (let i = 0; i < 5; i++) { // Tia nắng lung linh
+          // Shimmering sun rays
+          for (let i = 0; i < 5; i++) {
             const x = w * (i + 0.5) / 5 + Math.sin(t / 3 + i) * 60;
             pen.fillStyle = `rgba(255,255,255,${dark ? 0.035 : 0.13})`;
             pen.beginPath(); pen.moveTo(x, 0); pen.lineTo(x + 70, 0); pen.lineTo(x - 90, h); pen.lineTo(x - 260, h); pen.fill();
           }
-          bits.slice(0, 40).forEach((b) => { // Bong bóng nổi lên
+          // Rising bubbles
+          bits.slice(0, 40).forEach((b) => {
             const y = h - ((b.y * h + t * 35 * b.v) % (h + 20));
             pen.beginPath(); pen.arc(b.x * w + Math.sin(t * b.v + b.r * 9) * 12, y, 2 + b.r * 6, 0, 7);
             pen.strokeStyle = 'rgba(255,255,255,.55)'; pen.stroke();
           });
           pen.font = '30px serif';
-          ['🐠', '🐟', '🐡', '🐢'].forEach((fish, i) => { // Cá bơi từ phải sang trái
+          // Fish swimming right to left
+          ['🐠', '🐟', '🐡', '🐢'].forEach((fish, i) => {
             const x = w + 50 - ((t * (30 + i * 9) + i * w * 0.31) % (w + 100));
             pen.fillText(fish, x, h * (0.25 + i * 0.18) + Math.sin(t + i * 2) * 14);
           });
@@ -2777,7 +2803,7 @@ for (let i = 0; i < 14; i++) { const x = (i * 211) % w, y = h - ((t * (14 + i % 
             const alpha = 0.35 + 0.65 * Math.abs(Math.sin(t * b.v + b.r * 20));
             dot((b.x * w + t * 4 * b.v) % w, b.y * h, 0.5 + b.r * 1.6, dark ? `rgba(255,255,255,${alpha})` : `rgba(118,80,230,${alpha})`);
           });
-          const age = t % 6; // Sao băng mỗi 6 giây
+          const age = t % 6; // A shooting star every 6 seconds
           if (age < 1) {
             const x = w * (0.3 + 0.5 * Math.abs(Math.sin(Math.floor(t / 6) * 7))) - age * 320, y = h * 0.1 + age * 180;
             pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x + 110, y - 62);
@@ -2787,15 +2813,17 @@ for (let i = 0; i < 14; i++) { const x = (i * 211) % w, y = h - ((t * (14 + i % 
         noel(t, w, h, dark) {
           sky(h, dark ? '#0b1f33' : '#e8f4ff', dark ? '#04101c' : '#fdf1ee');
           const lights = ['255,80,80', '80,200,120', '255,200,70'];
-          for (let x = 30; x < w; x += 55) glow(x, 10 + Math.abs(Math.sin(x / 170)) * 24, 13, lights[(x - 30) / 55 % 3], 0.5 + 0.45 * Math.sin(t * 2 + x)); // Dây đèn
-          [[0, 70, dark ? '#1b3550' : '#dbeaf6'], [1, 40, dark ? '#d8e8f5' : '#fff']].forEach(([i, height, color]) => { // Đồi tuyết
+          for (let x = 30; x < w; x += 55) glow(x, 10 + Math.abs(Math.sin(x / 170)) * 24, 13, lights[(x - 30) / 55 % 3], 0.5 + 0.45 * Math.sin(t * 2 + x)); // String lights
+          // Snow hills
+          [[0, 70, dark ? '#1b3550' : '#dbeaf6'], [1, 40, dark ? '#d8e8f5' : '#fff']].forEach(([i, height, color]) => {
             pen.beginPath(); pen.moveTo(0, h);
             for (let x = 0; x <= w + 20; x += 20) pen.lineTo(x, h - height + Math.sin(x / 160 + i * 3) * 18);
             pen.lineTo(w, h); pen.fillStyle = color; pen.fill();
           });
           pen.font = '46px serif';
           [0.03, 0.09, 0.88, 0.94].forEach((x, i) => pen.fillText(i === 2 ? '⛄' : '🎄', x * w, h - 30 - (i % 2) * 12));
-          bits.forEach((b) => { // Tuyết rơi
+          // Falling snow
+          bits.forEach((b) => {
             const y = (b.y * h + t * 28 * b.v) % (h + 10);
             dot(b.x * w + Math.sin(t * 0.7 * b.v + b.r * 9) * 18, y, 1 + b.r * 2.8, dark ? 'rgba(255,255,255,.85)' : 'rgba(120,165,210,.6)');
           });
@@ -2805,7 +2833,8 @@ for (let i = 0; i < 14; i++) { const x = (i * 211) % w, y = h - ((t * (14 + i % 
           const lights = ['255,170,60', '255,60,120', '80,200,220'];
           bits.slice(0, 22).forEach((b, i) => glow(b.x * w + Math.sin(t / 4 * b.v + i) * 40, b.y * h, 30 + b.r * 70, lights[i % 3], (dark ? 0.2 : 0.18) * (0.6 + 0.4 * Math.sin(t * b.v + i))));
           bits.slice(30, 75).forEach((b) => dot(b.x * w, h - ((b.y * h + t * 22 * b.v) % h), 1 + b.r * 2.5, dark ? 'rgba(255,210,140,.45)' : 'rgba(196,119,26,.35)'));
-          for (let x = 30; x < w; x += 60) { // Dây đèn treo nhấp nháy
+          // Blinking hanging lights
+          for (let x = 30; x < w; x += 60) {
             const y = 14 + Math.abs(Math.sin(x / 190)) * 26;
             glow(x, y, 14, lights[(x / 30) % 3 | 0], 0.55 + 0.45 * Math.sin(t * 2 + x));
           }
@@ -2816,14 +2845,14 @@ for (let i = 0; i < 14; i++) { const x = (i * 211) % w, y = h - ((t * (14 + i % 
         requestAnimationFrame(animate);
         const draw = isLite() ? null : SCENES[meta.style];
         scene.hidden = !draw;
-        if (!draw || now - lastDraw < 33) return; // khoảng 30 hình/giây cho đỡ tốn pin
+        if (!draw || now - lastDraw < 33) return; // about 30 fps to save battery
         lastDraw = now;
         if (scene.width !== innerWidth || scene.height !== innerHeight) { scene.width = innerWidth; scene.height = innerHeight; }
         draw(still.matches ? 2 : now / 1000, scene.width, scene.height, document.documentElement.dataset.theme === 'dark');
       }
       if (pen) requestAnimationFrame(animate);
 
-      /* ---------- Ngôn ngữ + cỡ chữ ---------- */
+      /* ---------- Language + font size ---------- */
       function applyPrefs() {
         const size = [0.9, 1, 1.15, 1.3].includes(Number(meta.size)) ? Number(meta.size) : 1;
         document.body.style.zoom = size;

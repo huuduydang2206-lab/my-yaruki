@@ -1,14 +1,14 @@
 
 "use strict";
 
-// Cập nhật năm tự động
+// Update the year automatically
 const yearElement = document.getElementById("year");
 
 if (yearElement) {
   yearElement.textContent = new Date().getFullYear();
 }
 
-// Đánh dấu trang đang mở
+// Highlight the current page
 const currentPage =
   window.location.pathname.split("/").pop() || "index.html";
 
@@ -19,7 +19,7 @@ document.querySelectorAll(".nav-links a").forEach(link => {
   }
 });
 
-// Menu điện thoại
+// Mobile menu
 const menuToggle = document.querySelector(".menu-toggle");
 const navLinks = document.querySelector(".nav-links");
 
@@ -40,7 +40,7 @@ if (menuToggle && navLinks) {
   });
 }
 
-// Bầu trời sao
+// Starry sky
 const canvas = document.getElementById("stars");
 const ctx = canvas ? canvas.getContext("2d") : null;
 
@@ -171,7 +171,7 @@ if (contactForm) {
     const email = String(formData.get("email") || "").trim();
     const message = String(formData.get("message") || "").trim();
 
-    // THAY BẰNG EMAIL NHẬN THƯ CỦA EM
+    // REPLACE WITH YOUR RECEIVING EMAIL
     const destination = "huuduydang2206@gmail.com";
 
     if (destination === "YOUR_EMAIL@example.com") {

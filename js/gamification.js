@@ -1,4 +1,4 @@
-// Giao diện game: cấp độ và xu được tính từ dữ liệu sẵn có, không sửa dữ liệu
+// Game theme UI: level and coins are computed from existing data, data is not modified
 (() => {
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(ACCOUNT.key(k))) || d; } catch { return d; } };
   const tabs = document.querySelector('.tab').parentElement;
