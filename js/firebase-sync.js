@@ -1,4 +1,4 @@
-// Tài khoản Firebase + đồng bộ Firestore. localStorage vẫn là nơi app đọc/ghi, đám mây đồng bộ theo sau.
+// Firebase accounts + Firestore sync. The app still reads/writes localStorage; the cloud syncs afterwards.
     const ACCOUNT = (() => {
       'use strict';
       const CONFIG = window.FIREBASE_CONFIG;
@@ -6,11 +6,11 @@
       const USER_KEY = 'ngay-thang-fb-user';
       const NAMES = ['planner', 'meta', 'habits', 'cards', 'notes', 'money', 'study'];
       const baseKey = (n) => `ngay-thang-${n}-v1`;
-      const CHUNK = 200000; // Firestore giới hạn 1 MiB mỗi tài liệu
+      const CHUNK = 200000; // Firestore limits each document to 1 MiB
       const $ = (id) => document.getElementById(id);
       const json = (text, d) => { try { return JSON.parse(text) ?? d; } catch { return d; } };
 
-      // Vùng dữ liệu: tài khoản Firebase, nếu chưa có thì dùng vùng cũ trên máy
+      // Data namespace: the Firebase account, otherwise the old local one
       const user = json(localStorage.getItem(USER_KEY), null);
       const oldDb = json(localStorage.getItem('ngay-thang-accounts-v1'), { users: [], claimed: false });
       const oldId = sessionStorage.getItem('ngay-thang-session-v1') || localStorage.getItem('ngay-thang-session-v1');
@@ -19,7 +19,7 @@
       const key = (base) => base + ns;
       const local = (n) => localStorage.getItem(key(baseKey(n)));
 
-      // Sau khi ghi dữ liệu tải về, chặn app ghi đè bằng bản cũ trong lúc tải lại trang
+      // After writing downloaded data, block the app from overwriting it with the old copy while reloading
       let frozen = false;
       const realSet = Storage.prototype.setItem;
       Storage.prototype.setItem = function (k, v) {
@@ -31,18 +31,18 @@
       let auth = null, store = null;
       if (fb && CONFIG) { fb.initializeApp(CONFIG); auth = fb.auth(); store = fb.firestore(); }
 
-      /* ---------- Đồng bộ ---------- */
-      const SYNC_KEY = 'ngay-thang-sync' + ns; // dấu vân tay bản đã đồng bộ gần nhất
+      /* ---------- Sync ---------- */
+      const SYNC_KEY = 'ngay-thang-sync' + ns; // fingerprint of the last synced copy
       let synced = json(localStorage.getItem(SYNC_KEY), {});
       const sign = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return s.length + ':' + (h >>> 0); };
       const mark = (n, h) => { synced[n] = h; localStorage.setItem(SYNC_KEY, JSON.stringify(synced)); };
-      const remote = {}; // thông tin trên đám mây
-      const incoming = {}; // dữ liệu chờ áp dụng
+      const remote = {}; // info stored in the cloud
+      const incoming = {}; // data waiting to be applied
       let ready = false, busy = false, stopped = false;
       const status = (t) => { const el = $('accSync'); if (el) el.textContent = t; };
       const col = () => store.collection('users').doc(user.uid).collection('data');
 
-      // Cả hai máy cùng sửa: gộp theo mã mục / theo ngày; `win` được ưu tiên khi trùng
+      // Edited on both devices: merge by item id / by day; `win` takes priority on conflicts
       function merge(other, win) {
         const a = json(other, null), b = json(win, null);
         if (a === null) return win;
@@ -59,12 +59,12 @@
         const info = remote[n];
         const parts = await Promise.all(Array.from({ length: info.n }, (_, i) => col().doc(n).collection('chunks').doc(String(i)).get({ source: 'server' })));
         const text = parts.map((p) => (p.data() || {}).s || '').join('');
-        if (sign(text) !== info.hash) return; // đang được máy khác ghi, chờ lần cập nhật sau
+        if (sign(text) !== info.hash) return; // another device is writing, wait for the next update
         const mine = local(n);
         if (mine === text) { delete incoming[n]; mark(n, info.hash); return; }
         const changedHere = mine !== null && sign(mine) !== synced[n];
         let value = text;
-        // Máy mới (chưa từng đồng bộ) thì ưu tiên đám mây
+        // A new device (never synced) prefers the cloud copy
         if (changedHere) value = synced[n] ? merge(text, mine) : merge(mine, text);
         incoming[n] = { value, hash: info.hash };
       }
@@ -91,8 +91,8 @@
         try {
           if (Object.keys(incoming).length) {
             if (typing() && !document.hidden) { status('☁️ Có dữ liệu mới, sẽ cập nhật khi bạn gõ xong'); return; }
-            window.dispatchEvent(new Event('pagehide')); // app lưu nốt phần đang dở
-            for (const n of Object.keys(incoming)) await pull(n); // gộp lại với bản vừa lưu
+            window.dispatchEvent(new Event('pagehide')); // let the app save unfinished edits
+            for (const n of Object.keys(incoming)) await pull(n); // merge again with what was just saved
             const entries = Object.entries(incoming);
             if (entries.length) {
               entries.forEach(([n, x]) => { realSet.call(localStorage, key(baseKey(n)), x.value); mark(n, x.hash); });
@@ -123,7 +123,7 @@
           snap.forEach((d) => { remote[d.id] = d.data(); });
           try {
             for (const n of NAMES) if (remote[n] && remote[n].hash !== synced[n]) await pull(n);
-            ready = true; // chỉ đẩy lên sau khi đã đọc đám mây
+            ready = true; // push only after the cloud has been read
             tick();
           } catch (error) { console.error(error); status('⚠️ Không tải được dữ liệu'); unsubscribe(); unsubscribe = null; setTimeout(startSync, 5000); }
         }, (error) => {
@@ -134,7 +134,7 @@
         document.addEventListener('visibilitychange', tick);
       }
 
-      /* ---------- Đăng nhập ---------- */
+      /* ---------- Sign-in ---------- */
       const TITLES = { login: 'Đăng nhập', register: 'Tạo tài khoản', password: 'Đổi mật khẩu', delete: 'Xóa tài khoản' };
       const SUBMIT = { login: 'Đăng nhập', register: 'Đăng ký', password: 'Lưu mật khẩu', delete: 'Xóa vĩnh viễn' };
       const ERRORS = {
@@ -222,7 +222,8 @@
         forget();
       }
 
-      function forget() { // xóa bản lưu trên máy của tài khoản đang đăng nhập
+      // delete the local copy of the signed-in account
+      function forget() {
         frozen = true;
         NAMES.forEach((n) => localStorage.removeItem(key(baseKey(n))));
         localStorage.removeItem(SYNC_KEY);
@@ -232,7 +233,7 @@
 
       async function logout() {
         const unsynced = NAMES.some((n) => local(n) !== null && sign(local(n)) !== synced[n]);
-        if (unsynced && !confirm('Còn thay đổi chưa đồng bộ. Vẫn đăng xuất? (Bản trên máy này được giữ lại.)')) return;
+        if (unsynced && !confirm(I18N.t('Còn thay đổi chưa đồng bộ. Vẫn đăng xuất? (Bản trên máy này được giữ lại.)'))) return;
         stopped = true;
         if (auth) await auth.signOut();
         if (!unsynced) return forget();
@@ -266,7 +267,7 @@
       $('accName').textContent = user ? user.email.split('@')[0] : 'Khách';
       if (user) $('accName').setAttribute('data-user', '');
       $('accLoginBtn').textContent = user ? '🔁 Đổi tài khoản' : '🔑 Đăng nhập / Đăng ký';
-      $('accLoginBtn').hidden = !!user; // muốn đổi tài khoản thì đăng xuất trước
+      $('accLoginBtn').hidden = !!user; // sign out first to switch accounts
       ['accPassBtn', 'accLogoutBtn', 'accDeleteBtn'].forEach((id) => { $(id).hidden = !user; });
       $('accLoginBtn').addEventListener('click', () => show('login'));
       $('accPassBtn').addEventListener('click', () => show('password'));

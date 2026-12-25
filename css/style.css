@@ -11,7 +11,7 @@
       --accent-fg: color-mix(in srgb, var(--accent) 62%, #fff);
       --danger: #e8827a; --weekend: #191d24; --outside: #161a20; --shadow: none;
     }
-    /* Chữ trên nền highlight sáng luôn phải tối để dễ đọc */
+    /* Text on light highlights must stay dark to be readable */
     :root[data-theme="dark"] .note-input [style*="background-color"], :root[data-theme="dark"] .day-note [style*="background-color"], :root[data-theme="dark"] .ann-body [style*="background-color"] { color: #232833; }
     [hidden] { display: none !important; }
     * { box-sizing: border-box; }
@@ -34,7 +34,7 @@
     .card { padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
     .layout { display: grid; gap: 16px; align-items: start; }
 
-    /* Lịch */
+    /* Calendar */
     .month-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
     .month-title { font-size: 21px; font-weight: 650; }
     .controls { display: flex; gap: 6px; }
@@ -62,7 +62,7 @@
     .day-badges { display: none; align-items: center; gap: 4px; font-size: 10px; color: var(--muted); }
     .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 
-    /* Khung chỉnh sửa */
+    /* Editor panel */
     .editor-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
     .selected-date { font-size: 18px; font-weight: 650; }
     .save-status { color: var(--muted); font-size: 12px; white-space: nowrap; }
@@ -115,14 +115,14 @@
       .weekdays, .days { gap: 3px; }
       .weekday .long { display: none; }
       .weekday .short { display: inline; }
-      /* Màn hình nhỏ: thay chữ li ti bằng chấm báo + tiến độ */
+      /* Small screens: replace tiny text with indicator dots + progress */
       .day { min-height: 62px; padding: 5px 4px; gap: 3px; border-radius: 6px; align-items: center; }
       .day-number { align-self: center; font-size: 12px; }
       .day-body { display: none; }
       .day-badges { display: flex; }
     }
     @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-    /* ---- Giao diện sáng tạo ---- */
+    /* ---- Creative theme ---- */
     body {
       background: radial-gradient(900px 420px at 88% -8%, color-mix(in srgb, var(--accent) 17%, transparent), transparent),
                   radial-gradient(700px 360px at -5% 105%, color-mix(in srgb, var(--accent) 11%, transparent), transparent), var(--bg);
@@ -170,7 +170,7 @@
     .rep { color: var(--muted); font-size: 11px; white-space: nowrap; }
     .bottom-actions { display: flex; flex-wrap: wrap; gap: 14px; }
     .clear-btn.move { color: var(--accent-fg); }
-    /* ---- Thanh định dạng, bảng chọn màu, nhãn của ngày ---- */
+    /* ---- Format toolbar, color picker, day labels ---- */
     .note-box .note-input { min-height: 130px; border: 0; border-radius: 0 0 11px 11px; box-shadow: none; }
     .note-box .note-input:focus { border: 0; box-shadow: none; }
     .ico-hl { padding: 0 4px; border-radius: 3px; background: #fff2a8; color: #232833; font-weight: 700; }
@@ -208,7 +208,7 @@
     .up:hover { border-color: var(--accent); }
     .up b { color: var(--accent-fg); }
     .up small { color: var(--muted); }
-    /* ---- Phong cách Irasutoya: tông kem pastel, viền nâu mềm, bo tròn, bóng kiểu sticker ---- */
+    /* ---- Irasutoya style: cream pastel, soft brown borders, rounded, sticker shadows ---- */
     .buddy { display: none; align-items: center; gap: 14px; margin-bottom: 12px; }
     .buddy svg { flex: none; width: 76px; height: 76px; animation: bob 2.6s ease-in-out infinite; }
     .bubble { position: relative; flex: 1; min-width: 0; padding: 10px 16px; border: 2px solid var(--line); border-radius: 20px; background: var(--surface); }
@@ -253,7 +253,7 @@
       .toast { border: 2px solid var(--line); border-radius: 18px; background: var(--surface); color: var(--text); box-shadow: 0 4px 0 var(--line); }
       .buddy { display: flex; }
     }
-    /* ---- 3 phong cách mới: Đại dương / Thiên hà / Quán bar ---- */
+    /* ---- 3 new styles: Ocean / Galaxy / Bar ---- */
     .style-sel { padding: 0 10px; max-width: 160px; color: var(--text); font: inherit; font-weight: 600; }
     .style-sel option { background: var(--surface); color: var(--text); }
     .theme-box.off { opacity: .4; pointer-events: none; }
@@ -314,7 +314,7 @@
       .day.selected { border-color: var(--accent); box-shadow: 0 0 18px rgba(240, 169, 60, .35); }
     }
     .up span { white-space: pre-line; }
-    /* ---- Quan trọng ★, kéo-thả, thống kê, in ---- */
+    /* ---- Important ★, drag and drop, statistics, print ---- */
     .star-btn { padding: 2px 4px; border: 0; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; opacity: .45; }
     .star-btn:hover { opacity: .9; }
     .star-btn.on { color: #f2b01e; opacity: 1; }
@@ -331,7 +331,7 @@
     .lrow { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; }
     .lname { display: flex; align-items: center; gap: 6px; min-width: 96px; }
     .lname::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
-    /* ---- Checklist nhỏ (việc con) ---- */
+    /* ---- Mini checklist (subtasks) ---- */
     .task-item { flex-wrap: wrap; }
     .subs { flex: 1 0 100%; display: grid; gap: 4px; padding: 2px 0 2px 26px; }
     .sub { display: flex; align-items: center; gap: 8px; font-size: 12px; }
@@ -342,7 +342,7 @@
     .task-item .sub-input { width: 100%; height: auto; padding: 6px 10px; font-size: 12px; }
     .day-task.sub { margin-left: 10px; font-size: 10.5px; }
     .subcount { color: var(--muted); font-size: 10px; font-style: normal; }
-    /* ---- Menu gọn ở đầu trang, hộp phím tắt ---- */
+    /* ---- Compact header menu, shortcuts dialog ---- */
     .menu-wrap { position: relative; }
     .menu { position: absolute; z-index: 30; top: calc(100% + 8px); right: 0; width: 240px; max-width: calc(100vw - 24px); display: grid; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, .22); }
     .menu-row { display: grid; gap: 5px; }
@@ -359,7 +359,7 @@
     .help p { margin: 8px 0; font-size: 13px; line-height: 1.5; }
     .help kbd, .help code { padding: 1px 6px; margin-right: 3px; border: 1px solid var(--line); border-radius: 5px; background: var(--soft); font: 12px/1.4 inherit; }
     @media (max-width: 1099px) { .back-top { display: inline-block; } }
-    /* ---- Bản sáng / tối cho từng phong cách (ghi đè bản mặc định ở trên theo chế độ đang chọn) ---- */
+    /* ---- Light / dark variants per style (override the defaults above by selected mode) ---- */
     :root[data-style="ocean"][data-theme="dark"] {
       color-scheme: dark;
       --bg: #06202e; --surface: #0d3045; --text: #d9f3fb; --muted: #86b6c9; --line: #1c5470; --soft: #124059;
@@ -400,7 +400,7 @@
       .day.today { box-shadow: 0 0 0 2px var(--accent), 0 0 12px rgba(196, 119, 26, .4); }
       .day.selected { box-shadow: 0 0 14px rgba(196, 119, 26, .3); }
     }
-    /* ---- Phong cách Giáng sinh: đỏ, xanh thông, vàng; tuyết vẽ bằng canvas ---- */
+    /* ---- Christmas style: red, pine green, gold; snow drawn on canvas ---- */
     :root[data-style="noel"] .stamp::after { content: "🎁"; }
     :root[data-style="noel"] {
       --bg: #eef6fb; --surface: #fffdfa; --text: #213d30; --muted: #6c8377; --line: #e3d3bd; --soft: #f6ede0;
@@ -420,7 +420,7 @@
       --accent: #e5535f; --accent-fg: #ff9aa2; --on-accent: #2a0509; --weekend: #132c23; --outside: #0c2019; --danger: #ff8a80;
       h1 { background: linear-gradient(90deg, #ff9aa2, #ffd978, #8fe0b0); -webkit-background-clip: text; background-clip: text; color: transparent; }
     }
-    /* ---- Hệ sinh thái: thanh trang + các trang mô-đun riêng ---- */
+    /* ---- Ecosystem: tab bar + module pages ---- */
     .tabs { display: flex; gap: 6px; margin-bottom: 14px; padding-bottom: 2px; overflow-x: auto; }
     .tab { flex: none; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 650; text-decoration: none; white-space: nowrap; }
     .tab:hover { border-color: var(--accent); }
@@ -500,7 +500,7 @@
     @media (max-width: 900px) { .nb { grid-template-columns: 1fr; } }
     @media (min-width: 901px) { .calendar.week-view .day { min-height: 260px; } }
     @media print { .tabs { display: none !important; } }
-    /* ---- Thanh cuộn mảnh, mờ; đậm hơn khi rê chuột ---- */
+    /* ---- Thin faded scrollbars, darker on hover ---- */
     html { scroll-behavior: smooth; }
     ::-webkit-scrollbar { width: 12px; height: 8px; }
     ::-webkit-scrollbar-thumb:vertical { min-height: 40px; }
@@ -514,7 +514,7 @@
     @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
     #scene { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
     @media print { #scene { display: none; } }
-    /* ---- Hiệu ứng cho các button chuyển trang: nghiêng parallax, thu phóng, gợn sóng ---- */
+    /* ---- Tab button effects: parallax tilt, zoom, ripple ---- */
     .tabs { padding: 8px 6px 12px; margin: -8px -6px 2px; perspective: 700px; }
     .tab {
       position: relative; isolation: isolate; overflow: hidden; -webkit-tap-highlight-color: transparent; touch-action: manipulation;
@@ -523,10 +523,10 @@
       transition: transform .45s cubic-bezier(.34, 1.56, .64, 1), box-shadow .35s, background-color .3s, border-color .3s, color .3s;
     }
     .tab-label { display: inline-block; pointer-events: none; transform: translate(var(--px), var(--py)); transition: transform .25s ease-out; }
-    /* Quầng sáng đi theo con trỏ */
+    /* Glow that follows the pointer */
     .tab::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .3s;
       background: radial-gradient(circle at var(--gx) var(--gy), color-mix(in srgb, var(--accent) 38%, transparent), transparent 65%); }
-    /* Vệt sáng quét ngang */
+    /* Light streak sweeping across */
     .tab::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none; transform: skewX(-20deg);
       background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); }
     .tab.hover, .tab:focus-visible { --s: 1.08; --lift: -3px; box-shadow: 0 9px 18px color-mix(in srgb, var(--accent) 30%, transparent); }
@@ -535,7 +535,7 @@
     .tab.press { --s: .92; --lift: 0px; transition-duration: .12s; }
     .tab-ripple { position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .25; transform: scale(0); animation: tabRipple .6s ease-out forwards; }
     @keyframes tabRipple { to { transform: scale(1); opacity: 0; } }
-    /* Nút vừa được chọn nảy nhẹ, trang mới trượt vào */
+    /* Selected button bounces, new page slides in */
     .tab.on .tab-label { animation: tabPop .5s ease; }
     @keyframes tabPop { 35% { scale: 1.16; } 65% { scale: .96; } }
     .page-enter { animation: pageEnter .4s cubic-bezier(.22, 1, .36, 1); }
@@ -546,7 +546,7 @@
       .tab.on .tab-label, .page-enter { animation: none; }
       .tab-label { transform: none; }
     }
-    /* ---- Thu phóng mượt cho các ô lịch (dùng scale để không đè lên transform / rotate có sẵn) ---- */
+    /* ---- Smooth zoom for calendar cells (uses scale so existing transform / rotate are kept) ---- */
     .day { transition: scale .35s cubic-bezier(.22, 1, .36, 1), transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s, background-color .25s, border-color .25s, opacity .25s; }
     @media (hover: hover) {
       .day:hover { z-index: 2; scale: 1.06; transform: translateY(-2px); }
@@ -559,7 +559,7 @@
     .calendar.list-view .day.day-bounce { animation-name: dayPopList; }
     @keyframes dayPopList { 0% { scale: .985; } 55% { scale: 1.02; } }
     @media (prefers-reduced-motion: reduce) { .day, .day:hover, .day:active { scale: none; } .day.day-bounce { animation: none; } }
-    /* ---- Mở / đóng mượt: menu Giao diện, Khác, bảng màu, hộp thoại, Thống kê ---- */
+    /* ---- Smooth open / close: Appearance and More menus, color picker, dialogs, Statistics ---- */
     .menu, .pop, .help { opacity: 1; translate: 0 0; scale: 1;
       transition: opacity .22s ease, translate .32s cubic-bezier(.22, 1, .36, 1), scale .32s cubic-bezier(.22, 1, .36, 1), display .32s allow-discrete, overlay .32s allow-discrete; }
     .menu { transform-origin: top right; }
@@ -571,7 +571,7 @@
     .help::backdrop { opacity: 1; transition: opacity .25s, display .32s allow-discrete, overlay .32s allow-discrete; }
     .help:not([open])::backdrop { opacity: 0; }
     @starting-style { .help[open]::backdrop { opacity: 0; } }
-    /* Các dòng trong menu trượt vào lần lượt */
+    /* Menu rows slide in one by one */
     .menu:not([hidden]) > * { animation: menuItem .34s cubic-bezier(.22, 1, .36, 1) backwards; }
     .menu > :nth-child(2) { animation-delay: .035s !important; }
     .menu > :nth-child(3) { animation-delay: .07s !important; }
@@ -584,11 +584,11 @@
       .menu, .pop, .help, .help::backdrop { transition: none; }
       .menu:not([hidden]) > *, .insights[open] > #insightsBody { animation: none; }
     }
-    /* Màn hình hẹp: menu canh theo cả hàng nút để không bị cắt mép trái */
+    /* Narrow screens: align menus to the whole button row so the left edge isn't clipped */
     @media (max-width: 640px) { .header-actions { position: relative; width: 100%; } .header-actions > .menu-wrap { position: static; } .menu { left: 0; right: auto; } }
-    /* Thống kê nằm cuối trang Lịch, trải hết chiều ngang */
+    /* Statistics sit at the bottom of the Calendar page, full width */
     #page-lich > .insights { margin: 16px 0 0; }
-    /* ---- Lịch nhỏ chọn ngày ---- */
+    /* ---- Mini date picker ---- */
     .toolbar { position: relative; }
     .toolbar > .jump { position: static; }
     .picker { position: absolute; z-index: 25; top: calc(100% + 6px); right: 0; width: min(300px, 100%); padding: 12px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); box-shadow: 0 12px 36px rgba(0, 0, 0, .25); animation: pageEnter .25s cubic-bezier(.22, 1, .36, 1); }
@@ -609,21 +609,21 @@
     .alarm-icon { font-size: 52px; animation: alarmShake .6s ease-in-out infinite; }
     @keyframes alarmShake { 25% { rotate: -16deg; } 75% { rotate: 16deg; } }
     @media (prefers-reduced-motion: reduce) { .alarm-icon { animation: none; } }
-    /* ---- Nút Lưới / Danh sách / Tuần: viên trượt, thu phóng ---- */
+    /* ---- Grid / List / Week buttons: sliding pill, zoom ---- */
     .seg { position: relative; isolation: isolate; }
     .seg button, .seg button.on { position: relative; background: transparent; transition: color .3s, scale .3s cubic-bezier(.34, 1.56, .64, 1); }
     .seg-pill { position: absolute; z-index: -1; top: 0; bottom: 0; left: 0; width: 0; border-radius: 999px; background: var(--accent); box-shadow: 0 3px 10px color-mix(in srgb, var(--accent) 50%, transparent);
       transition: left .45s cubic-bezier(.34, 1.4, .64, 1), width .45s cubic-bezier(.34, 1.4, .64, 1); }
     .seg button:not(.on):hover { color: var(--accent-fg); scale: 1.08; }
     .seg button:active { scale: .9; }
-    /* ---- Nút chuyển tháng ‹ › ---- */
+    /* ---- Month buttons ‹ › ---- */
     .nav-btn { transition: scale .3s cubic-bezier(.34, 1.56, .64, 1), translate .3s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, color .2s; }
     .nav-btn:hover { scale: 1.14; color: var(--accent-fg); }
     #prevMonth:hover { translate: -3px 0; }
     #nextMonth:hover { translate: 3px 0; }
     .nav-btn:active { scale: .88; }
     @media (prefers-reduced-motion: reduce) { .seg-pill { transition: none; } .seg button:hover, .seg button:active, .nav-btn:hover, .nav-btn:active { scale: none; translate: none; } }
-    /* ---- Link và ảnh trong ghi chú ---- */
+    /* ---- Links and images in notes ---- */
     .note-input a, .day-note a { color: var(--accent-fg); text-decoration: underline; cursor: pointer; }
     .note-input img { display: block; max-width: 100%; height: auto; margin: 6px 0; border-radius: 10px; cursor: pointer; }
     .day-note a, .day-note img { pointer-events: none; }
@@ -633,14 +633,14 @@
     .item-bar a:hover, .item-bar button:hover { background: var(--soft); }
     #linkDlg .task-input { display: block; width: 100%; }
     @media print { .item-bar { display: none; } }
-    /* ---- Kết quả tìm kiếm ---- */
+    /* ---- Search results ---- */
     .date-hint.results { max-height: 320px; overflow: auto; }
     .date-hint.results button { background: transparent; gap: 10px; }
     .date-hint.results button:hover, .date-hint.results button:focus-visible { background: var(--accent-soft); }
     .date-hint.results .empty { padding: 9px 12px; }
     .sr-text { flex: 1; min-width: 0; font-size: 13px; overflow-wrap: anywhere; }
     .date-hint small { color: var(--muted); font-size: 11px; white-space: nowrap; }
-    /* ---- Bản in / PDF tối giản: chỉ một bảng tháng đen trắng ---- */
+    /* ---- Minimal print / PDF: a single black-and-white month table ---- */
     #printSheet { display: none; }
     #printDlg .sel { width: 100% !important; max-width: none !important; }
     @page { size: A4 landscape; margin: 10mm; }
@@ -671,7 +671,7 @@
     .db-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-size: 9px; color: var(--muted); }
     .db-col { height: 80px; display: flex; align-items: flex-end; margin-bottom: 4px; border-radius: 6px; background: var(--soft); overflow: hidden; }
     .db-col i { width: 100%; background: var(--accent); }
-    /* Hiệu ứng trang Tổng quan */
+    /* Dashboard animations */
     .db { transition: transform .2s, box-shadow .2s, border-color .2s; animation: db-in .45s ease-out backwards; }
     .db:nth-child(2) { animation-delay: .06s; } .db:nth-child(3) { animation-delay: .12s; } .db:nth-child(4) { animation-delay: .18s; }
     .db:nth-child(5) { animation-delay: .24s; } .db:nth-child(6) { animation-delay: .3s; } .db:nth-child(7) { animation-delay: .36s; } .db:nth-child(8) { animation-delay: .42s; }
@@ -699,7 +699,7 @@
     .db-check input { flex: none; width: 18px; height: 18px; accent-color: var(--accent); }
     .db-check.done .task-text { color: var(--muted); text-decoration: line-through; }
     .db-grid.still * { animation: none !important; }
-    /* Bố cục: công việc hôm nay 1x2 (dọc), các ô còn lại 1x1 dọc */
+    /* Layout: today's tasks 1x2 (tall), other cards 1x1 */
     .db-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; align-items: stretch; max-width: 1100px; margin: 0 auto; }
     .db { overflow: auto; gap: 6px; }
     .db > * { flex: none; }
@@ -713,7 +713,7 @@
       .db-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
       .db.today { grid-row: auto; }
     }
-    /* Gà con và hiệu ứng kiểu game */
+    /* Chick and game-style effects */
     .pet { position: relative; display: inline-block; flex: none; width: 60px; height: 60px; padding: 0; border: 0; background: none; }
     .pet svg { width: 100%; height: 100%; animation: pet-bob 2.6s ease-in-out infinite; }
     .pet i { position: absolute; right: -4px; bottom: -2px; font-style: normal; line-height: 1; }
@@ -737,7 +737,7 @@
     @keyframes pet-bob { 50% { transform: translateY(-4px) rotate(3deg); } }
     @keyframes pop-star { to { transform: translate(var(--x), var(--y)) scale(1.4); opacity: 0; } }
     @media (prefers-reduced-motion: reduce) { .pet svg { animation: none !important; } }
-    /* Vườn thói quen: lớn lên và đung đưa */
+    /* Habit garden: growing and swaying */
     .gp-grow { animation: gp-grow 1.1s cubic-bezier(.34, 1.4, .5, 1) backwards; }
     .gp-sway { animation: gp-sway 3.6s ease-in-out infinite alternate; }
     .gp-leaf { animation: gp-leaf 2.4s ease-in-out infinite alternate; }
@@ -775,9 +775,9 @@
     .rp-days { display: flex; align-items: flex-end; gap: 2px; height: 100px; }
     .rp-days span { flex: 1; display: flex; align-items: flex-end; height: 100%; background: var(--soft); border-radius: 3px; overflow: hidden; }
     .rp-days i { width: 100%; background: var(--accent); }
-    /* Giữ chỗ cho thanh cuộn để trang ngắn và trang dài không lệch nhau */
+    /* Reserve scrollbar space so short and long pages don't shift */
       html { overflow-y: scroll; scrollbar-gutter: stable; }
-      /* Menu Giao diện: căn giữa toàn bộ */
+      /* Appearance menu: center everything */
       #viewMenu .menu-row { justify-items: center; text-align: center; }
       #viewMenu .menu-row > .btn, #viewMenu .menu-row > input[type=range], #viewMenu .theme-box { width: 100%; justify-content: center; }
       #viewMenu select { text-align: center; text-align-last: center; }
@@ -785,7 +785,7 @@
       @media print { #printSheet .fc-print td { height: auto; font-size: 11pt; line-height: 1.45; padding: 2mm 2.5mm; }
         #printSheet .fc-print .fc-print-tr { margin-top: .8mm; font-size: 9pt; color: #444; }
         html { overflow: visible; scrollbar-gutter: auto; } }
-      /* Menu Giao diện gọn: hai cột, phần nhạc nằm cuối */
+      /* Compact Appearance menu: two columns, music at the end */
       #viewMenu { width: min(380px, calc(100vw - 24px)); grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 10px; align-content: start; max-height: calc(100vh - 130px); overflow-y: auto; }
       #viewMenu .menu-row { align-content: start; gap: 3px; }
       #viewMenu .menu-row:nth-child(1) { order: 1; }
@@ -797,24 +797,24 @@
       #viewMenu .menu-row:nth-child(3) { order: 7; grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; }
       #viewMenu .menu-row:nth-child(3) > .menu-label, #viewMenu #musicVol { grid-column: 1 / -1; }
       #viewMenu .btn, #viewMenu select { height: 32px; min-width: 0; }
-      /* Bảng màu chủ đạo luôn nằm trên một hàng */
+      /* Accent swatches always on one row */
       #viewMenu .theme-box, #viewMenu .swatches { flex-wrap: nowrap; gap: 4px; }
       #viewMenu .swatch { flex: none; width: 16px; height: 16px; }
       @media (max-width: 420px) { #viewMenu .menu-row:nth-child(7) { grid-column: 1 / -1; } }
-      /* Khung màu cao bằng các nút bên cạnh */
+      /* Color box as tall as the neighboring buttons */
       #viewMenu .theme-box { box-sizing: border-box; height: 32px; padding: 0 6px; border: 2px solid var(--line); border-radius: 999px; box-shadow: 0 3px 0 var(--line); background: var(--surface); align-items: center; }
       #viewMenu input[type=range] { margin: 4px 0 0; }
-      /* Bảng trong ghi chép */
+      /* Tables in notes */
       .tbl-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
       .tbl-bar[hidden], .tbl-bar [hidden] { display: none; }
       .tbl-bar .btn { height: 30px; padding: 0 10px; font-size: 12px; }
       .tbl-bar input { width: 56px; }
       .note-input table, .day-note table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--surface); }
       .note-input td, .note-input th, .day-note td, .day-note th { border: 1px solid var(--muted); padding: 0 6px; vertical-align: top; overflow-wrap: anywhere; }
-      /* Nút bảng nằm chung dòng với Ghim, Việc, ... */
+      /* Table button on the same row as Pin, To-do, ... */
       .nb-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
       .nb-row > #nbBar:not([hidden]), .nb-row > #tblBar:not([hidden]) { display: contents; }
-      /* Công cụ bảng chạy ngang ra từ nút Bảng, màu đậm hơn một chút */
+      /* Table tools slide out from the Table button, slightly darker */
       #tblNew:not([hidden]), #tblEdit:not([hidden]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
       #tblNew > *, #tblEdit > * { animation: tblSlide .28s ease-out backwards; }
       #tblNew > :nth-child(2), #tblEdit > :nth-child(2) { animation-delay: .04s; }
@@ -824,14 +824,14 @@
       #tblNew .btn, #tblEdit .btn, #tblOpen[aria-expanded="true"] { background: color-mix(in srgb, var(--line) 65%, var(--surface)); }
       @keyframes tblSlide { from { opacity: 0; transform: translateX(-18px); } }
       @media (prefers-reduced-motion: reduce) { #tblNew > *, #tblEdit > * { animation: none; } }
-      /* Tổng quan: lời chào nằm trong cột trái để các ô bên cạnh dời lên trên */
+      /* Dashboard: greeting sits in the left column so the other cards move up */
       .db-left { display: flex; flex-direction: column; gap: 12px; min-width: 0; grid-row: span 2; }
       .db-left .db-hero { margin: 0; gap: 8px; }
       .db-left .pet.big { width: 72px; height: 72px; }
       .db-left .pet-bubble { flex: 1; min-width: 0; }
       .db-left .db.today { flex: 1 0 auto; }
       @media (max-width: 560px) { .db-left { grid-row: auto; } }
-      /* Trang Công cụ */
+      /* Tools page */
       #webSearch { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 760px; margin: 0 auto 18px; }
       #webSearch .search { flex: 1 1 260px; }
       #page-cong-cu h3 { margin: 14px 0 8px; font-size: 14px; color: var(--accent-fg); }
@@ -841,7 +841,7 @@
       .tool img { width: 32px; height: 32px; object-fit: contain; }
       .tool:hover, .tool:focus-visible { border-color: var(--accent); }
 
-/* ---- Original style block ---- */
+/* ---- Game style ---- */
 
 @import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap');
 :root[data-style="game"] { --ink: color-mix(in srgb, var(--text) 80%, var(--accent)); --drop: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -875,13 +875,13 @@
 :root[data-style="game"] h1 { background: none; color: var(--text); font-weight: 800; text-shadow: 2px 3px 0 #ffc83d55; }
 :root[data-style="game"] .card { background: var(--surface); backdrop-filter: none; }
 
-/* ---- Original style block ---- */
 
-/* Ngôi sao thưởng tự xuống dòng, không tràn khỏi khung lời chào */
+
+/* Reward stars wrap instead of overflowing the greeting box */
 .db-left #dbStars { display: block; max-width: 100%; white-space: normal; word-break: break-all; overflow-wrap: anywhere; letter-spacing: 0; font-size: 15px; line-height: 1.35; }
 .db-left .db-hero { min-width: 0; }
 
-/* ---- Original style block ---- */
+/* ---- Ocean style ---- */
 
 @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@500;700&display=swap');
 :root[data-style="ocean"]:not([data-theme="dark"]) { --bg: #d8f3f8; --surface: #fbfeff; --text: #0d4a66; --muted: #4f8299; --line: #9fd8e6; --soft: #e1f5f9; --weekend: #fff6e6; --outside: #edf8fb; --accent: #0a8fb0; --shadow: none; }
@@ -889,11 +889,11 @@
 :root[data-style="ocean"] body, :root[data-style="ocean"] button, :root[data-style="ocean"] input, :root[data-style="ocean"] select { font-family: "Quicksand", "Segoe UI", sans-serif !important; }
 :root[data-style="ocean"] h1 { background: none; color: var(--text); text-decoration: none; }
 :root[data-style="ocean"] h1::before { content: "⚓ "; }
-/* Khung: kính biển có viền sóng phía trên */
+/* Frame: beach glass with a wavy top edge */
 :root[data-style="ocean"] .card, :root[data-style="ocean"] .db, :root[data-style="ocean"] .tool { position: relative; border: 2px solid var(--line) !important; border-radius: 28px 28px 20px 20px !important; box-shadow: 0 10px 24px -12px #0b6b8a88, inset 0 0 0 4px color-mix(in srgb, var(--surface) 70%, var(--line)) !important; background-color: var(--surface); }
 :root[data-style="ocean"] .db { padding-top: 24px; }
 :root[data-style="ocean"] .db::before { content: ""; position: absolute; left: 16px; right: 16px; top: 8px; height: 8px; background: radial-gradient(circle at 8px 0, transparent 6px, var(--accent) 6.5px 8px, transparent 8.5px) 0 0 / 16px 8px; opacity: .55; pointer-events: none; }
-/* Nút: bong bóng bóng loáng */
+/* Buttons: glossy bubbles */
 :root[data-style="ocean"] .btn, :root[data-style="ocean"] .add-btn, :root[data-style="ocean"] .tab { border: 2px solid color-mix(in srgb, var(--accent) 55%, var(--line)) !important; border-radius: 999px !important; background: radial-gradient(ellipse 55% 30% at 35% 18%, #ffffffcc, transparent 70%), linear-gradient(180deg, var(--surface), var(--soft)) !important; color: var(--text) !important; box-shadow: inset 0 -4px 8px #0a8fb026, 0 4px 10px -4px #0b6b8a99 !important; font-weight: 700; transition: transform .2s, box-shadow .2s; }
 :root[data-style="ocean"][data-theme="dark"] :is(.btn, .add-btn, .tab) { background: radial-gradient(ellipse 55% 30% at 35% 18%, #ffffff33, transparent 70%), linear-gradient(180deg, var(--soft), var(--surface)) !important; }
 :root[data-style="ocean"] .add-btn, :root[data-style="ocean"] .tab[aria-current], :root[data-style="ocean"] .tab.on, :root[data-style="ocean"] .seg button.on { background: radial-gradient(ellipse 55% 30% at 35% 18%, #ffffff99, transparent 70%), linear-gradient(180deg, #12a9c4, #076a8c) !important; color: #fff !important; border-color: #076a8c !important; }
@@ -914,14 +914,14 @@
 :root[data-style="ocean"] input:not([type=checkbox]):not([type=range]):not([type=color]), :root[data-style="ocean"] select.sel, :root[data-style="ocean"] .note-box { border: 2px solid var(--line) !important; border-radius: 18px !important; background-color: var(--surface); }
 :root[data-style="ocean"] input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--accent); border-radius: 50%; }
 :root[data-style="ocean"] input[type=range] { accent-color: var(--accent); }
-/* Ngày trên lịch giống viên đá cuội biển */
+/* Calendar days look like sea pebbles */
 :root[data-style="ocean"] .day { border-radius: 22px 18px 24px 16px !important; border: 2px solid var(--line); }
 :root[data-style="ocean"] .day.today { box-shadow: 0 0 0 3px var(--accent), 0 0 16px #35c4dc88; }
 :root[data-style="ocean"] .progress, :root[data-style="ocean"] progress { border-radius: 999px; overflow: hidden; }
 :root[data-style="ocean"] .progress > * { background: repeating-radial-gradient(circle at 6px 50%, #ffffff66 0 2px, transparent 3px 16px), linear-gradient(90deg, #35c4dc, #076a8c) !important; }
 @media (prefers-reduced-motion: reduce) { :root[data-style="ocean"] :is(.btn, .add-btn, .tab, .tool):hover { animation: none; } }
 
-/* ---- Original style block ---- */
+/* ---- Tet (Lunar New Year) style ---- */
 
 :root[data-style="tet"]:not([data-theme="dark"]) { --bg: #fff1dc; --surface: #fffaf0; --text: #6b1d12; --muted: #9c5b3f; --line: #f0c46a; --soft: #ffe9c2; --weekend: #ffeede; --outside: #fdf1de; --accent: #d3241c; --shadow: none; }
 :root[data-style="tet"][data-theme="dark"] { --bg: #2a0b0b; --surface: #431313; --text: #fff0d0; --muted: #dfb587; --line: #9a6a24; --soft: #5a1d18; --weekend: #501a16; --outside: #350f0f; --accent: #ff5a3c; --shadow: none; }
@@ -950,19 +950,19 @@
 :root[data-style="tet"] .stamp { display: block; position: absolute; top: 4px; right: 4px; } :root[data-style="tet"] .stamp::after { content: "🧧"; font-size: 18px; }
 :root[data-style="tet"] .empty::before { content: "🌸 "; }
 
-/* ---- Original style block ---- */
+/* ---- Reduced effects mode ---- */
 
 #viewMenu .lite-row { order: 8; grid-column: 1 / -1; }
 html.lite *, html.lite *::before, html.lite *::after { animation: none !important; transition: none !important; backdrop-filter: none !important; }
 html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 
-/* ---- Original style block ---- */
+/* ---- Flashcard example sentences ---- */
 
 .fc-ex { margin: 10px auto; max-width: 560px; padding: 10px 14px; border: 1.5px dashed var(--line); border-radius: 14px; text-align: center; }
 .fc-ex p { margin: 6px 0; } .fc-ex p[lang="ja"] { font-size: 18px; }
 .fc-ex .btn { height: 30px; font-size: 12px; margin-top: 4px; }
 
-/* ---- Original style block ---- */
+/* ---- Account dialog ---- */
 
 .acc-dlg { width: min(360px, calc(100vw - 24px)); max-height: calc(100vh - 24px); overflow: auto; padding: 22px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); }
 .acc-dlg::backdrop { background: rgba(10, 14, 22, .65); backdrop-filter: blur(6px); }
@@ -977,17 +977,17 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 .acc-error { min-height: 1.2em; margin: 0; font-size: 13px; color: var(--danger, #d9534f); }
 .acc-note { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 
-/* ===== Thanh công cụ (máy tính, máy tính bảng): mọi ngôn ngữ cùng một vị trí ===== */
+/* ===== Toolbar (desktop, tablet): same position in every language ===== */
 @media screen and (min-width: 641px) {
   .header > h1 { flex: 1 1 160px; min-width: 0; text-wrap: balance; }
   .header-actions { margin-left: auto; justify-content: flex-end; }
 }
-/* Màn hình hẹp hơn: ngôn ngữ nào cũng xếp tiêu đề một hàng, thanh công cụ một hàng */
+/* Narrower screens: title on one row, toolbar on one row in every language */
 @media screen and (min-width: 641px) and (max-width: 1149px) {
   .header > h1 { flex-basis: 100%; }
 }
 
-/* ===== Điện thoại ===== */
+/* ===== Phones ===== */
 @media screen and (max-width: 640px) {
   .header { gap: 10px; }
   .header > h1 { width: 100%; }
@@ -997,27 +997,27 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
   .header-actions > .menu-wrap { grid-column: span 2; min-width: 0; }
   .header-actions > #todayBtn, .header-actions > .menu-wrap > .btn { width: 100%; min-width: 0; padding-left: 6px; padding-right: 6px; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  /* Chữ 16px để iPhone không tự phóng to khi chạm vào ô nhập */
+  /* 16px text so iPhone doesn't auto-zoom when an input is focused */
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]), select, textarea, .note-input { font-size: 16px !important; }
 
-  /* Biểu mẫu chia hai cột, nút thêm rộng cả hàng */
+  /* Two-column forms, add button spans the row */
   .task-form, #mvForm, #cardForm, #subjForm { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   :is(.task-form, #mvForm, #cardForm, #subjForm) > * { width: 100%; min-width: 0; max-width: none; }
   :is(.task-form, #mvForm, #cardForm, #subjForm) > .add-btn { grid-column: 1 / -1; min-height: 42px; }
   #taskInput, #cardForm > .task-input, #subjName, #mvAmount { grid-column: 1 / -1; }
 
-  /* Chữ dài (tiếng Nga, giao diện Game) không được đẩy khung rộng hơn màn hình */
+  /* Long text (Russian, Game style) must not make the box wider than the screen */
   .layout { grid-template-columns: minmax(0, 1fr); }
   .layout > * { min-width: 0; }
 
-  /* Đầu khung ghi chú: ngày một dòng riêng */
+  /* Editor header: date on its own row */
   .editor-head { flex-wrap: wrap; }
   .editor-head .selected-date { flex: 1 1 100%; }
   .editor-head .head-actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
   .editor-head .head-actions .btn { white-space: nowrap; }
   .save-status { margin-right: auto; }
 
-  /* Việc cần làm: tên việc ở hàng trên, giờ và nút ở hàng dưới */
+  /* Tasks: name on the top row, time and buttons below */
   .task-item { flex-wrap: wrap; }
   .task-item > .task-text { order: 1; flex: 1 1 calc(100% - 32px); font-size: 14px; }
   .task-item > .tm { order: 2; }
@@ -1025,16 +1025,16 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
   .task-item > button[data-sub-open] { margin-left: auto; }
   .task-item > :not(input[type=checkbox], .tm, .task-text, button) { order: 4; }
 
-  /* Chi tiêu: số tiền lớn không tràn màn hình */
+  /* Money: large amounts don't overflow the screen */
   .mv-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mv-sum > * { min-width: 0; overflow-wrap: anywhere; }
   .mv-sum > :last-child { grid-column: 1 / -1; }
 
-  /* Thẻ ghi nhớ: tên bộ chiếm trọn hàng đầu */
+  /* Flashcards: deck name takes the whole first row */
   .fc-group summary .fc-name { flex: 1 1 60%; }
   .fc-group summary .btn { flex: 1 1 auto; }
 
-  /* Thói quen: tên ở trên, các ngày ở dưới */
+  /* Habits: name on top, days below */
   #habitList { container-type: inline-size; }
   #habitList .hb-row { grid-template-columns: repeat(var(--n), 32px) 36px; row-gap: 6px; }
   #habitList .hb-row > :first-child { grid-column: 1 / -1; width: 100cqw; }
@@ -1046,7 +1046,7 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
   .fmt, .delete-btn { min-width: 36px; min-height: 36px; }
 }
 
-/* ===== Trang Báo lỗi ===== */
+/* ===== Bug report page ===== */
 #bugForm { display: grid; gap: 12px; max-width: 640px; }
 #bugForm label { display: grid; gap: 5px; min-width: 0; font-size: 13px; font-weight: 650; }
 #bugForm .task-input { width: 100%; flex: none; font: inherit; font-weight: 400; color: var(--text); }
@@ -1054,7 +1054,7 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 #bugForm .add-btn { justify-self: start; min-height: 42px; padding: 0 20px; }
 @media screen and (max-width: 640px) { #bugForm .add-btn { justify-self: stretch; } }
 
-/* ===== Bảng thông báo ===== */
+/* ===== Announcement board ===== */
 #annForm { display: grid; gap: 8px; margin-bottom: 16px; }
 #annForm[hidden] { display: none; }
 #annForm .add-btn { justify-self: end; min-height: 40px; padding: 0 20px; }
@@ -1073,3 +1073,6 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 .ann-body td, .ann-body th { border: 1px solid var(--muted); padding: 0 6px; vertical-align: top; }
 .ann .delete-btn { float: right; }
 @media screen and (max-width: 640px) { #annForm .add-btn { justify-self: stretch; } }
+
+/* ===== Logo ===== */
+.logo { width: 44px; height: auto; margin-right: 8px; vertical-align: middle; }
