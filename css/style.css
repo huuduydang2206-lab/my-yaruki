@@ -1082,3 +1082,5 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 .nb-pass { display: grid; gap: 8px; }
 .nb-pass > div { display: flex; justify-content: flex-end; gap: 8px; }
 .nb-pass .add-btn { height: 36px; }
+#nbFolder { flex: none; padding: 0 10px; white-space: nowrap; }
+.nb-tools .search { min-width: 0; }
