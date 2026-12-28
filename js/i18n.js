@@ -526,6 +526,25 @@ Không thực hiện được ({}).|Something went wrong ({}).|実行できま�
 Nhập email trước rồi bấm lại.|Enter your email first, then try again.|先にメールを入力してください。|请先输入邮箱再点击。|Сначала введите email.
 Nếu email đã đăng ký, thư đặt lại mật khẩu sẽ được gửi.|If the email is registered, a reset message will be sent.|登録済みの場合、再設定メールを送ります。|如果邮箱已注册，将发送重置邮件。|Если email зарегистрирован, придёт письмо для сброса.
 Không gửi được thư.|Could not send the email.|メールを送信できませんでした。|邮件发送失败。|Не удалось отправить письмо.
+Tệp mới|New folder|新しいフォルダー|新建文件夹|Новая папка
+Chuyển vào tệp|Move to folder|フォルダーへ移動|移入文件夹|Переместить в папку
+Ngoài tệp|No folder|フォルダーなし|不在文件夹|Без папки
+🔒 Đặt mã khóa|🔒 Set password|🔒 ロックを設定|🔒 设置密码|🔒 Задать пароль
+🔓 Bỏ mã khóa|🔓 Remove password|🔓 ロックを解除|🔓 移除密码|🔓 Снять пароль
+🔐 Khóa lại|🔐 Lock now|🔐 今すぐロック|🔐 立即锁定|🔐 Заблокировать
+🔑 Mở khóa|🔑 Unlock|🔑 ロック解除|🔑 解锁|🔑 Открыть
+🔒 Mở khóa|🔒 Unlock|🔒 ロック解除|🔒 解锁|🔒 Разблокировка
+Đã khóa|Locked|ロック中|已锁定|Заблокировано
+Xác nhận|Confirm|確認|确认|Подтвердить
+Xóa tệp|Delete folder|フォルダー削除|删除文件夹|Удалить папку
+Đã xóa tệp|Folder deleted|フォルダーを削除しました|文件夹已删除|Папка удалена
+Đã xóa ghi chép|Note deleted|ノートを削除しました|笔记已删除|Заметка удалена
+Quên mật khẩu thì không thể khôi phục nội dung.|A forgotten password cannot be recovered.|パスワードを忘れると復元できません。|忘记密码将无法恢复内容。|Забытый пароль восстановить нельзя.
+Trình duyệt cần HTTPS để mã hóa.|Encryption needs HTTPS.|暗号化にはHTTPSが必要です。|加密需要 HTTPS。|Для шифрования нужен HTTPS.
+Không giải mã được ghi chép này.|Could not decrypt this note.|このノートを復号できません。|无法解密此笔记。|Не удалось расшифровать.
+Bỏ mã khóa? Nội dung sẽ được lưu không mã hóa.|Remove the password? Content will be stored unencrypted.|ロックを解除しますか？暗号化されずに保存されます。|移除密码？内容将不加密保存。|Снять пароль? Текст будет без шифрования.
+Xóa tệp và toàn bộ ghi chép bên trong?|Delete the folder and all its notes?|フォルダーと中のノートを削除しますか？|删除文件夹及其中所有笔记？|Удалить папку со всеми заметками?
+Xóa ghi chép đã khóa?|Delete the locked note?|ロックされたノートを削除しますか？|删除已锁定的笔记？|Удалить защищённую заметку?
 Quên mật khẩu?|Forgot password?|パスワードをお忘れですか？|忘记密码？|Забыли пароль?`.split('\n').forEach((row) => {
         const [vi, en, ja, zh, ru] = row.split('|');
         if (!vi.includes('{}')) { exact.set(vi, { en, ja, zh, ru }); return; }
@@ -545,7 +564,7 @@ Quên mật khẩu?|Forgot password?|パスワードをお忘れですか？|忘
         return out === undefined ? text : text.match(/^\s*/)[0] + out + text.match(/\s*$/)[0];
       }
       // User-entered content is kept as is, never translated
-      const USER = '.acc-name[data-user], .fc-name, .fc-side, #noteInput, #nbBody, #annBody, .ann-body, .ann-title, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
+      const USER = '.acc-name[data-user], .nb-name, .fc-name, .fc-side, #noteInput, #nbBody, #annBody, .ann-body, .ann-title, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
       function apply(node, key, current, write) {
         const saved = memo.get(node) || {};
         memo.set(node, saved);

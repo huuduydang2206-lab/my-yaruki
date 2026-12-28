@@ -1076,3 +1076,9 @@ html.lite :is(.btn, .add-btn, .tab, .tool):hover { transform: none !important; }
 
 /* ===== Logo ===== */
 .logo { width: 44px; height: auto; margin-right: 8px; vertical-align: middle; }
+
+/* ===== Notebook folders and password lock ===== */
+.nb-item.child { width: calc(100% - 18px); margin-left: 18px; }
+.nb-pass { display: grid; gap: 8px; }
+.nb-pass > div { display: flex; justify-content: flex-end; gap: 8px; }
+.nb-pass .add-btn { height: 36px; }
