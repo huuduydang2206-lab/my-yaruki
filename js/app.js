@@ -1792,21 +1792,210 @@ $('printDlg').close();
 cardPrint = deck; buildCardSheet(); window.print();
 });
 
-/* ---------- Notebook: list + editor, auto-save ---------- */
-      let nbId = null, nbTimer = null;
+/* ---------- Notebook: folders, password lock, auto-save ----------
+   Folders live in mods.notes too ({ type: 'folder' }), so sync and backup need no changes.
+   lock = { salt, check }, enc = { iv, data, lock }. Passwords, keys and plain text stay in memory only. */
+      let nbId = null, nbTimer = null, nbLoaded = null, nbQueue = Promise.resolve();
+      const nbKeys = new Map(), nbPlain = new Map(), nbOpen = new Set();
+      const findNote = (id) => mods.notes.find((n) => n.id === id);
+      const isFolder = (n) => n?.type === 'folder';
+      const folderOf = (n) => { const f = n?.parent && findNote(n.parent); return isFolder(f) ? f : null; };
+      // Whose password protects this item: its own, otherwise its folder's
+      function ownerOf(n) {
+        if (!n) return null;
+        if (n.lock) return n;
+        if (folderOf(n)?.lock) return folderOf(n);
+        if (n.enc) { n.lock = n.enc.lock; return n; } // folder was lost or unlocked on another device
+        return null;
+      }
+      const keyFor = (o) => { const k = nbKeys.get(o.id); return k && k.salt === o.lock.salt ? k.key : null; };
+      const toB64 = (buf) => { let t = ''; new Uint8Array(buf).forEach((c) => { t += String.fromCharCode(c); }); return btoa(t); };
+      const fromB64 = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0));
+      async function deriveKey(password, salt) {
+        const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password.normalize('NFC')), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: fromB64(salt), iterations: 310000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+      }
+      async function seal(key, text) {
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(text));
+        return { iv: toB64(iv), data: toB64(data) };
+      }
+      const unseal = async (key, box) => new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(box.iv) }, key, fromB64(box.data)));
+      const bodyHtml = (n) => (n.format === 'html' ? sanitizeNoteHtml(n.body) : escapeHtml(n.body || '').replace(/\r?\n/g, '<br>'));
+      async function protect(n, owner, html) {
+        const box = await seal(keyFor(owner), html);
+        n.enc = { ...box, lock: owner.lock }; n.body = ''; n.format = 'html';
+        nbPlain.set(n.id, html);
+      }
+
+      // Password dialog
+      const passDlg = document.createElement('dialog');
+      passDlg.className = 'help';
+      passDlg.innerHTML = '<h2></h2><form class="nb-pass" method="dialog"><input class="task-input" type="password" placeholder="Mật khẩu" aria-label="Mật khẩu" /><input class="task-input" type="password" placeholder="Nhập lại mật khẩu" aria-label="Nhập lại mật khẩu" /><p class="hint">Quên mật khẩu thì không thể khôi phục nội dung.</p><p class="acc-error" role="alert"></p><div><button class="btn" type="button">Hủy</button> <button class="add-btn" type="submit">Xác nhận</button></div></form>';
+      document.body.append(passDlg);
+      function askPass(title, isNew) {
+        const [pw, pw2] = passDlg.querySelectorAll('input'), form = passDlg.querySelector('form'), error = passDlg.querySelector('.acc-error');
+        passDlg.querySelector('h2').textContent = title;
+        form.reset(); error.textContent = '';
+        pw2.hidden = passDlg.querySelector('.hint').hidden = !isNew;
+        passDlg.showModal(); pw.focus();
+        return new Promise((resolve) => {
+          let value = null;
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            if (isNew && pw.value.length < 6) { error.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+            if (isNew && pw.value !== pw2.value) { error.textContent = 'Hai mật khẩu không khớp.'; return; }
+            value = pw.value; passDlg.close();
+          };
+          form.querySelector('.btn').onclick = () => passDlg.close();
+          passDlg.onclose = () => { form.reset(); resolve(value); };
+        });
+      }
+      async function unlock(owner) {
+        if (keyFor(owner)) return true;
+        if (!window.crypto?.subtle) { showToast('Trình duyệt cần HTTPS để mã hóa.'); return false; }
+        const password = await askPass('🔒 Mở khóa', false);
+        if (!password) return false;
+        try {
+          const key = await deriveKey(password, owner.lock.salt);
+          await unseal(key, owner.lock.check);
+          nbKeys.set(owner.id, { key, salt: owner.lock.salt });
+          return true;
+        } catch { showToast('Sai mật khẩu.'); return false; }
+      }
+      // Decrypt the selected item (asks for the password when needed), then draw it
+      async function openItem(id) {
+        nbId = id;
+        const n = findNote(id);
+        renderNotes();
+        if (!n) return;
+        const parent = folderOf(n);
+        if (parent?.lock && !(await unlock(parent))) return;
+        const owner = ownerOf(n);
+        if (owner && !(await unlock(owner))) return;
+        if (isFolder(n) && n.lock) { // encrypt notes that arrived unprotected from another device
+          for (const child of mods.notes.filter((c) => c.parent === n.id && !c.lock && !c.enc)) await protect(child, n, bodyHtml(child));
+          persistMods();
+        } else if (n.enc && !nbPlain.has(n.id)) {
+          try { nbPlain.set(n.id, await unseal(keyFor(owner), n.enc)); }
+          catch { nbKeys.delete(owner.id); showToast('Không giải mã được ghi chép này.'); return; }
+        } else if (owner && !isFolder(n) && !n.enc) { await protect(n, owner, bodyHtml(n)); persistMods(); }
+        if (nbId === id) renderNotes();
+      }
+      // True when the content may be shown and edited
+      function isReady(n) {
+        const parent = folderOf(n);
+        if (parent?.lock && !keyFor(parent)) return false;
+        const owner = ownerOf(n);
+        return !owner || (Boolean(keyFor(owner)) && (isFolder(n) || nbPlain.has(n.id)));
+      }
+
+      const nbSec = document.createElement('div');
+      nbSec.className = 'nb-bar';
+      nbSec.innerHTML = '<select class="sel" id="nbMove" aria-label="Chuyển vào tệp"></select><button class="btn" type="button" id="nbSetLock">🔒 Đặt mã khóa</button><button class="btn" type="button" id="nbUnset">🔓 Bỏ mã khóa</button><button class="btn" type="button" id="nbLockNow">🔐 Khóa lại</button><button class="btn" type="button" id="nbUnlock">🔑 Mở khóa</button>';
+      $('nbTitle').after(nbSec);
+      $('nbNew').insertAdjacentHTML('afterend', '<button class="btn" id="nbFolder" type="button" title="Tệp mới" aria-label="Tệp mới">📁＋</button>');
+
       function renderNotes(listOnly) {
         const q = norm($('nbSearch').value.trim());
-        const list = mods.notes.filter((n) => !q || norm(`${n.title} ${nbText(n)}`).includes(q)).sort((a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || b.updated - a.updated);
-        $('nbList').innerHTML = list.map((n) => `<button type="button" class="nb-item ${n.id === nbId ? 'on' : ''}" data-note="${n.id}" style="--c:${isHex(n.color) ? n.color : 'var(--line)'}"><b>${n.pinned ? '📌 ' : ''}</b><b>${escapeHtml(n.title || 'Chưa đặt tiêu đề')}</b><small>${escapeHtml(nbText(n).replace(/\s+/g, ' ').slice(0, 60))}</small><em>${new Date(n.updated).toLocaleDateString(I18N.locale())}</em></button>`).join('') || '<p class="empty">Chưa có ghi chép nào.</p>';
-        const note = mods.notes.find((n) => n.id === nbId);
-        if (listOnly) { drawNoteTools(note); return; }
-        $('nbTitle').value = note ? note.title : ''; $('nbBody').innerHTML = !note ? '' : note.format === 'html' ? sanitizeNoteHtml(note.body) : escapeHtml(note.body).replace(/\r?\n/g, '<br>');
-        nbRange = null;
-        $('nbTitle').disabled = $('nbDel').disabled = !note;
+        const order = (a, b) => (Number(Boolean(b.pinned)) - Number(Boolean(a.pinned))) || b.updated - a.updated;
+        const match = (n) => !q || norm(`${n.title} ${isFolder(n) || !isReady(n) ? '' : nbText(n)}`).includes(q);
+        const item = (n, child) => {
+          const folder = isFolder(n), locked = Boolean(n.lock || n.enc);
+          const icon = folder ? (nbOpen.has(n.id) || q ? '📂 ' : '📁 ') : n.pinned ? '📌 ' : '';
+          const text = folder ? '' : !isReady(n) ? '••••••' : nbText(n).replace(/\s+/g, ' ').slice(0, 60);
+          return `<button type="button" class="nb-item ${child ? 'child' : ''} ${n.id === nbId ? 'on' : ''}" data-note="${n.id}" style="--c:${isHex(n.color) ? n.color : 'var(--line)'}"><b>${icon}${locked ? '🔒 ' : ''}</b><b class="nb-name">${escapeHtml(n.title || I18N.t('Chưa đặt tiêu đề'))}</b><small>${escapeHtml(text)}</small></button>`;
+        };
+        const folders = mods.notes.filter(isFolder).sort(order).map((f) => {
+          const opened = !f.lock || keyFor(f);
+          const all = opened ? mods.notes.filter((n) => n.parent === f.id).sort(order) : [];
+          const kids = match(f) ? all : all.filter(match);
+          if (!match(f) && !kids.length) return '';
+          return item(f) + (opened && (nbOpen.has(f.id) || q) ? kids.map((n) => item(n, true)).join('') : '');
+        }).join('');
+        const roots = mods.notes.filter((n) => !isFolder(n) && !folderOf(n) && match(n)).sort(order).map((n) => item(n)).join('');
+        $('nbList').innerHTML = folders + roots || '<p class="empty">Chưa có ghi chép nào.</p>';
+        const n = findNote(nbId);
+        if (listOnly) { if (nbLoaded === nbId) drawNoteTools(n); return; }
+        const ready = Boolean(n) && isReady(n), note = ready && !isFolder(n) ? n : null;
+        nbLoaded = note ? note.id : null;
+        $('nbTitle').value = n ? n.title : '';
+        $('nbTitle').disabled = !ready;
+        $('nbDel').disabled = !n;
+        $('nbDel').textContent = isFolder(n) ? 'Xóa tệp' : 'Xóa ghi chép';
+        $('nbBody').innerHTML = !note ? '' : note.enc ? sanitizeNoteHtml(nbPlain.get(note.id)) : bodyHtml(note);
         $('nbBody').contentEditable = String(Boolean(note));
+        $('nbBox').hidden = !note;
+        nbRange = null;
         drawNoteTools(note);
-        $('nbStatus').textContent = note ? `Sửa lần cuối ${new Date(note.updated).toLocaleString(I18N.locale())}` : 'Chọn một ghi chép hoặc bấm ＋ để tạo mới.';
+        nbSec.hidden = !n;
+        const own = Boolean(n?.lock), owner = ownerOf(n);
+        $('nbMove').hidden = !note;
+        if (note) $('nbMove').innerHTML = '<option value="">Ngoài tệp</option>' + mods.notes.filter(isFolder).map((f) => `<option value="${f.id}" ${f.id === note.parent ? 'selected' : ''}>${f.lock ? '🔒' : '📁'} ${escapeHtml(f.title || '—')}</option>`).join('');
+        $('nbSetLock').hidden = !ready || own;
+        $('nbUnset').hidden = !ready || !own;
+        $('nbLockNow').hidden = !ready || !owner;
+        $('nbUnlock').hidden = !n || ready;
+        $('nbStatus').textContent = !n ? 'Chọn một ghi chép hoặc bấm ＋ để tạo mới.' : !ready ? 'Đã khóa' : `Sửa lần cuối ${new Date(n.updated).toLocaleString(I18N.locale())}`;
       }
+      function lockAll() {
+        if (nbTimer) saveNotebook();
+        nbKeys.clear(); nbLoaded = null; $('nbBody').innerHTML = '';
+        nbQueue = nbQueue.then(() => { if (!nbKeys.size) nbPlain.clear(); renderNotes(); });
+      }
+      window.addEventListener('hashchange', () => { if (location.hash !== '#so-ghi-chep' && nbKeys.size) lockAll(); });
+      $('nbLockNow').addEventListener('click', lockAll);
+      $('nbUnlock').addEventListener('click', () => openItem(nbId));
+      $('nbSetLock').addEventListener('click', async () => {
+        if (nbTimer) saveNotebook();
+        await nbQueue;
+        const n = findNote(nbId);
+        if (!n || !isReady(n)) return;
+        if (!window.crypto?.subtle) { showToast('Trình duyệt cần HTTPS để mã hóa.'); return; }
+        const html = isFolder(n) ? '' : n.enc ? nbPlain.get(n.id) : bodyHtml(n);
+        const password = await askPass('🔒 Đặt mã khóa', true);
+        if (!password) return;
+        const salt = toB64(crypto.getRandomValues(new Uint8Array(16))), key = await deriveKey(password, salt);
+        n.lock = { salt, check: await seal(key, 'ok') };
+        nbKeys.set(n.id, { key, salt });
+        if (isFolder(n)) { for (const c of mods.notes.filter((x) => x.parent === n.id && !x.lock && !x.enc)) await protect(c, n, bodyHtml(c)); }
+        else await protect(n, n, html);
+        n.updated = Date.now(); persistMods(); renderNotes();
+      });
+      $('nbUnset').addEventListener('click', async () => {
+        if (nbTimer) saveNotebook();
+        await nbQueue;
+        const n = findNote(nbId);
+        if (!n?.lock || !isReady(n) || !confirm(I18N.t('Bỏ mã khóa? Nội dung sẽ được lưu không mã hóa.'))) return;
+        if (isFolder(n)) {
+          const kids = mods.notes.filter((c) => c.parent === n.id && !c.lock && c.enc);
+          let texts;
+          try { texts = await Promise.all(kids.map((c) => unseal(keyFor(n), c.enc))); }
+          catch { showToast('Không giải mã được ghi chép này.'); return; }
+          kids.forEach((c, i) => { c.body = texts[i]; delete c.enc; nbPlain.delete(c.id); });
+          delete n.lock;
+        } else {
+          const html = nbPlain.get(n.id), parent = folderOf(n);
+          delete n.lock;
+          if (parent?.lock) await protect(n, parent, html); // still inside a locked folder
+          else { n.body = html; delete n.enc; nbPlain.delete(n.id); }
+        }
+        n.updated = Date.now(); persistMods(); renderNotes();
+      });
+      $('nbMove').addEventListener('change', async (event) => {
+        if (nbTimer) saveNotebook();
+        await nbQueue;
+        const n = findNote(nbLoaded), target = findNote(event.target.value);
+        if (!n) return;
+        if (target?.lock && !(await unlock(target))) { renderNotes(); return; }
+        const html = n.enc ? nbPlain.get(n.id) : bodyHtml(n);
+        if (target) { n.parent = target.id; nbOpen.add(target.id); } else delete n.parent;
+        if (!n.lock) {
+          if (target?.lock) await protect(n, target, html);
+          else { n.body = html; n.format = 'html'; delete n.enc; nbPlain.delete(n.id); }
+        }
+        n.updated = Date.now(); persistMods(); renderNotes();
+      });
       const NB_COLORS = ['', '#f08aa0', '#e9b949', '#5fbf9f', '#5aa9e6', '#a88be0'];
       function drawNoteTools(note) {
         $('nbBar').hidden = !note;
@@ -1819,7 +2008,7 @@ $('tblBar').hidden = !note;
         $('nbPin').textContent = note.pinned ? '📌 Bỏ ghim' : '📌 Ghim';
         $('nbPin').classList.toggle('on', Boolean(note.pinned));
       }
-      const nbText = (n) => (n.format === 'html' ? noteToText(sanitizeNoteHtml(n.body)) : n.body);
+      const nbText = (n) => (n.enc ? noteToText(sanitizeNoteHtml(nbPlain.get(n.id) || '')) : n.format === 'html' ? noteToText(sanitizeNoteHtml(n.body)) : n.body);
       // Formatting toolbar: cloned from the calendar note
       let nbRange = null;
       const nbTools = document.querySelector('.note-toolbar').cloneNode(true);
@@ -1887,29 +2076,67 @@ $('tblBar').hidden = !note;
       });
       function saveNotebook() {
         clearTimeout(nbTimer); nbTimer = null;
-        const note = mods.notes.find((n) => n.id === nbId);
-        if (!note) return;
-        note.title = $('nbTitle').value.normalize('NFC'); const html = sanitizeNoteHtml($('nbBody').innerHTML).normalize('NFC');
-        note.body = noteHasText(html) ? html : ''; note.format = 'html'; note.updated = Date.now();
+        const note = findNote(nbId);
+        if (!note || !isReady(note)) return; // never overwrite content that is not loaded
+        note.title = $('nbTitle').value.normalize('NFC'); note.updated = Date.now();
+        let pending = null;
+        if (!isFolder(note) && nbLoaded === note.id) {
+          let html = sanitizeNoteHtml($('nbBody').innerHTML).normalize('NFC');
+          if (!noteHasText(html)) html = '';
+          const owner = ownerOf(note);
+          if (owner) {
+            const key = keyFor(owner), lock = owner.lock, id = note.id;
+            nbPlain.set(id, html);
+            pending = nbQueue = nbQueue.then(async () => {
+              const box = await seal(key, html), now = findNote(id);
+              if (now) { now.enc = { ...box, lock }; now.body = ''; now.format = 'html'; persistMods(); }
+            }).catch(() => showToast('Không thể lưu dữ liệu (bộ nhớ trình duyệt bị chặn hoặc đã đầy).'));
+          } else { note.body = html; note.format = 'html'; }
+        }
         persistMods(); renderNotes(true);
-        drawNoteTools(note);
-        $('nbStatus').textContent = 'Đã lưu';
+        if (pending) pending.then(() => { $('nbStatus').textContent = 'Đã lưu'; });
+        else $('nbStatus').textContent = 'Đã lưu';
       }
       ['nbTitle', 'nbBody'].forEach((id) => $(id).addEventListener('input', () => { $('nbStatus').textContent = 'Đang lưu…'; clearTimeout(nbTimer); nbTimer = setTimeout(saveNotebook, 400); }));
       window.addEventListener('pagehide', () => { if (nbTimer) saveNotebook(); });
       $('nbSearch').addEventListener('input', () => renderNotes(true));
-      $('nbNew').addEventListener('click', () => {
+      async function addItem(type) {
         if (nbTimer) saveNotebook();
-        const note = { id: uid(), title: '', body: '', updated: Date.now() };
-        mods.notes.push(note); nbId = note.id; persistMods(); renderNotes(); $('nbTitle').focus();
-      });
+        const current = findNote(nbId);
+        const folder = type ? null : isFolder(current) ? current : folderOf(current);
+        if (folder?.lock && !(await unlock(folder))) return;
+        const item = { id: uid(), title: '', body: '', updated: Date.now() };
+        if (type) item.type = type;
+        if (folder) { item.parent = folder.id; nbOpen.add(folder.id); if (folder.lock) await protect(item, folder, ''); }
+        mods.notes.push(item); $('nbSearch').value = ''; nbId = item.id; persistMods(); renderNotes(); $('nbTitle').focus();
+      }
+      $('nbNew').addEventListener('click', () => addItem());
+      $('nbFolder').addEventListener('click', () => addItem('folder'));
       $('nbList').addEventListener('click', (event) => {
-        const item = event.target.closest('[data-note]');
-        if (!item) return;
+        const button = event.target.closest('[data-note]');
+        if (!button) return;
         if (nbTimer) saveNotebook();
-        nbId = item.dataset.note; renderNotes();
+        const n = findNote(button.dataset.note);
+        if (isFolder(n)) {
+          // Clicking the selected, open folder closes it and deselects (so ＋ creates a note outside)
+          if (nbId === n.id && nbOpen.has(n.id) && isReady(n)) { nbOpen.delete(n.id); nbId = null; renderNotes(); return; }
+          nbOpen.add(n.id);
+        }
+        openItem(n.id);
       });
-      $('nbDel').addEventListener('click', () => { const id = nbId; nbId = null; removeItem('notes', id, 'ghi chép'); });
+      $('nbDel').addEventListener('click', () => {
+        if (nbTimer) saveNotebook();
+        const n = findNote(nbId);
+        if (!n) return;
+        const ids = new Set([n.id, ...mods.notes.filter((c) => c.parent === n.id).map((c) => c.id)]);
+        if ((ids.size > 1 || n.lock || n.enc) && !confirm(I18N.t(isFolder(n) ? 'Xóa tệp và toàn bộ ghi chép bên trong?' : 'Xóa ghi chép đã khóa?'))) return;
+        nbQueue.then(() => {
+          const removed = mods.notes.filter((x) => ids.has(x.id));
+          mods.notes = mods.notes.filter((x) => !ids.has(x.id));
+          nbId = null; persistMods(); route();
+          showToast(isFolder(n) ? 'Đã xóa tệp' : 'Đã xóa ghi chép', () => { mods.notes.push(...removed); persistMods(); route(); });
+        });
+      });
 
       /* ---------- Tables in the Notebook ---------- */
 let tblCell = null; // cell holding the cursor
@@ -2313,7 +2540,7 @@ window.open(engine + encodeURIComponent(q), '_blank', 'noopener');
         const money = (v) => `${moneyFmt.format(v)} ₫`;
 
         const goals = mods.study.filter((sub) => sub.goal).map((sub) => line(`${sub.name}: ${Math.round(weekMinutes(sub) / 6) / 10}/${sub.goal}h`) + bar(weekMinutes(sub), sub.goal * 60)).join('');
-        const recent = [...mods.notes].sort((a, b) => b.updated - a.updated).slice(0, 3).map((n) => line(n.title || '—', '📓'))
+        const recent = mods.notes.filter((n) => n.type !== 'folder').sort((a, b) => b.updated - a.updated).slice(0, 3).map((n) => line(n.title || '—', '📓'))
           .concat([...mods.money].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3).map((m) => line(`${shortDate(m.date)} ${m.cat}: ${money(m.amount)}`, '💰'))).join('');
 
         const hour = new Date().getHours();
