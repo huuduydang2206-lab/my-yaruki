@@ -564,7 +564,7 @@ Quên mật khẩu?|Forgot password?|パスワードをお忘れですか？|忘
         return out === undefined ? text : text.match(/^\s*/)[0] + out + text.match(/\s*$/)[0];
       }
       // User-entered content is kept as is, never translated
-      const USER = '.acc-name[data-user], .nb-name, .fc-name, .fc-side, #noteInput, #nbBody, #annBody, .ann-body, .ann-title, .day-note, .task-text, .sr-text, .sub-text, .day-task, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
+      const USER = '.acc-name[data-user], .nb-name, .fc-name, .fc-side, #noteInput, #nbBody, #annBody, .ann-body, .ann-title, .day-note, .task-text, .sr-text, .sub-text, .day-task, .span-bar, .span-bar span, .span-list b, .up span, .hb-name, .hb-title, .fc-face, .fc-back, .card-row b, .subj-head b, .nb-item small, .chat-who, .chat-text, script, style';
       function apply(node, key, current, write) {
         const saved = memo.get(node) || {};
         memo.set(node, saved);

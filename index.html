@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#f5f6f8" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#13161b" media="(prefers-color-scheme: dark)" />
   <title>YARUKI — Your days, your rhythm</title>
-    <link rel="stylesheet" href="css/style.css?v=43" />
+    <link rel="stylesheet" href="css/style.css?v=44" />
   <link rel="icon" type="image/png" href="img/favicon.png" />
   <link rel="apple-touch-icon" href="img/apple-touch-icon.png" />
 
@@ -229,8 +229,10 @@
           <input class="sel time" id="taskTime" type="time" aria-label="Giờ (không bắt buộc)" title="Giờ (không bắt buộc, có nhắc việc)" />
           <select class="sel" id="taskLabel" aria-label="Nhãn"></select>
           <select class="sel" id="taskRepeat" aria-label="Lặp lại"></select>
+          <label class="span-end">Đến ngày <input class="sel" id="taskEnd" type="date" title="Chọn ngày kết thúc để tạo thanh kéo dài nhiều ngày" /></label>
           <button class="add-btn" type="submit">Thêm</button>
         </form>
+        <ul class="span-list" id="spanList"></ul>
         <ul class="task-list" id="taskList"></ul>
         <div class="editor-bottom">
           <div class="progress" id="dayProgress"></div>
@@ -423,7 +425,7 @@
     <span id="toastMsg"></span><button type="button" id="toastUndo">Hoàn tác</button>
   </div>
 
-    <script src="js/i18n.js?v=43"></script>
+    <script src="js/i18n.js?v=44"></script>
   <dialog class="acc-dlg" id="accDlg" aria-labelledby="accTitle">
     <h2 id="accTitle"></h2>
     <form id="accForm" novalidate>
@@ -447,7 +449,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="js/firebase-config.js"></script>
     <script src="js/firebase-sync.js"></script>
-    <script src="js/app.js?v=43"></script>
+    <script src="js/app.js?v=44"></script>
   <script src="js/chat.js"></script>
   <script src="js/gamification.js"></script>
 </body>

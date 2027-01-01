@@ -60,7 +60,7 @@
       const FREQ = { daily: 'Mỗi ngày', weekdays: 'Thứ 2–6', weekly: 'Mỗi tuần', monthly: 'Mỗi tháng' };
       const isHex = (c) => /^#[0-9a-f]{6}$/i.test(String(c));
       const isKey = (k) => /^\d{4}-\d{2}-\d{2}$/.test(String(k));
-      let meta = { style: 'iras', mode: 'auto', accent: ACCENTS[0], view: null, rules: [],
+      let meta = { style: 'iras', mode: 'auto', accent: ACCENTS[0], view: null, rules: [], spans: [],
         labels: ['Học', 'Công việc', 'Sức khỏe', 'Cá nhân'].map((name, i) => ({ id: 'd' + i, name, color: LABEL_COLORS[i] })) };
       try { Object.assign(meta, JSON.parse(localStorage.getItem(META_KEY) || '{}')); } catch { /* use defaults */ }
       if (!Array.isArray(meta.labels)) meta.labels = [];
@@ -408,7 +408,49 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         $('upcoming').innerHTML = cards.length ? '<span class="hint">Sắp tới</span>' + cards.join('') : '';
       }
 
+      /* ---------- Multi-day events: one continuous bar across days ---------- */
+      const allSpans = () => (Array.isArray(meta.spans) ? meta.spans : []).filter((s) => s && isKey(s.start) && isKey(s.end));
+      const spansOn = (key) => allSpans().filter((s) => s.start <= key && key <= s.end && (!filterLabel || s.label === filterLabel));
+      const spanColor = (s) => { const l = labelOf(s.label); return l ? l.color : 'var(--accent)'; };
+      // Lane per event inside one week, so a bar stays on the same line in every cell
+      function weekLanes(from, to) {
+        const ends = [], lanes = new Map();
+        allSpans().filter((s) => s.start <= to && s.end >= from && (!filterLabel || s.label === filterLabel))
+          .sort((a, b) => a.start.localeCompare(b.start) || b.end.localeCompare(a.end))
+          .forEach((s) => { let n = ends.findIndex((end) => end < s.start); if (n < 0) n = ends.length; ends[n] = s.end; lanes.set(s, n); });
+        return lanes;
+      }
+      function spanBars(date, key, list) {
+        if (list) return spansOn(key).map((s) => `<span class="span-bar solo" style="--c:${spanColor(s)}"><span>${escapeHtml(s.text)}</span></span>`).join('');
+        const column = (date.getDay() + 6) % 7;
+        const from = keyOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() - column));
+        const to = keyOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + 6 - column));
+        const here = [];
+        weekLanes(from, to).forEach((lane, s) => { if (s.start <= key && key <= s.end) here[lane] = s; });
+        return Array.from(here, (s) => {
+          if (!s) return '<span class="span-bar empty-lane"></span>';
+          const first = s.start === key || column === 0;
+          const last = s.end === key || column === 6;
+          // The title sits in the first cell of each week and stretches over the following ones
+          let days = 1;
+          while (first && column + days < 7 && keyOf(new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)) <= s.end) days++;
+          return `<span class="span-bar${s.start === key ? ' from' : ''}${s.end === key ? ' to' : ''}${first ? '' : ' join-l'}${last ? '' : ' join-r'}" style="--c:${spanColor(s)};--n:${days}" title="${escapeHtml(s.text)}">${first ? `<span>${escapeHtml(s.text)}</span>` : ''}</span>`;
+        }).join('');
+      }
+      function renderSpanList() {
+        $('spanList').innerHTML = spansOn(selKey()).map((s) => `<li style="--c:${spanColor(s)}"><span><b>${escapeHtml(s.text)}</b> <small>${shortDate(s.start)} → ${shortDate(s.end)}</small></span><button type="button" class="btn" data-span="${escapeHtml(s.id)}" aria-label="Xóa sự kiện">✕</button></li>`).join('');
+      }
+      $('spanList').addEventListener('click', (event) => {
+        const button = event.target.closest('[data-span]');
+        if (!button) return;
+        const removed = meta.spans.find((s) => s.id === button.dataset.span);
+        meta.spans = meta.spans.filter((s) => s !== removed);
+        persistMeta(); refresh();
+        showToast(`Đã xóa “${removed.text}”`, () => { meta.spans.push(removed); persistMeta(); refresh(); });
+      });
+
       function renderCalendar() {
+        renderSpanList();
         const view = currentView();
         const list = view === 'list';
         const week = view === 'week';
@@ -441,7 +483,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         const hit = (!q || hitDays.has(key) || items.some((t) => t.src === 'rule' && hitRules.has(t.ref))) && (!filterLabel || shown.length > 0 || tags.some((l) => l.id === filterLabel));
           if (inMonth && hit && (q || filterLabel)) hits++;
           const selected = key === selectedKey;
-          if (list && !selected && !(inMonth && hit && (hasNote || shown.length || tags.length))) continue; // List view: only days with content
+          if (list && !selected && !(inMonth && hit && (hasNote || shown.length || tags.length || spansOn(key).length))) continue; // List view: only days with content
           const classes = ['day', !inMonth && !week && 'outside', i % 7 >= 5 && 'weekend', i % 7 === 5 && 'sat', i % 7 === 6 && 'sun', selected && 'selected', key === todayKey && 'today', !hit && 'dim'].filter(Boolean).join(' ');
           const label = fullDate.format(date) + (hasNote ? ', có ghi chú' : '') + (items.length ? `, ${done}/${items.length} việc hoàn thành` : '');
           const taskLines = shown.map((t) => {
@@ -450,6 +492,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
           }).join('');
           html += `<div class="${classes}" role="button" tabindex="${selected ? 0 : -1}" data-date="${key}" aria-pressed="${selected}" ${key === todayKey ? 'aria-current="date"' : ''} aria-label="${escapeHtml(label)}">
             <span class="day-number">${date.getDate()}</span>${items.length && done === items.length ? '<span class="stamp" aria-hidden="true">💮</span>' : ''}<span class="day-wd">${weekdayShort.format(date)}</span>
+            <div class="day-spans">${spanBars(date, key, document.querySelector('.calendar').classList.contains('list-view'))}</div>
             <div class="day-body">${tags.length ? `<div class="day-tags-line">${tags.map((l) => `<i class="chip" style="--c:${l.color}">${escapeHtml(l.name)}</i>`).join('')}</div>` : ''}${hasNote ? `<div class="day-note">${noteHtml}</div>` : ''}${taskLines}</div>
             <div class="day-badges">${hasNote ? '<i class="dot"></i>' : ''}${tags.map((l) => `<i class="dot" style="background:${l.color}"></i>`).join('')}${items.length ? `<span>${done}/${items.length}</span>` : ''}</div>
           </div>`;
@@ -651,6 +694,15 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
         const label = $('taskLabel').value;
         const freq = $('taskRepeat').value;
         const time = $('taskTime').value;
+        const end = $('taskEnd').value;
+        if (end && end !== selKey()) {
+          if (end < selKey()) { showToast('“Đến ngày” phải sau ngày đang chọn.'); return; }
+          if (!Array.isArray(meta.spans)) meta.spans = [];
+          meta.spans.push({ id: 's' + uid(), text, label, start: selKey(), end });
+          persistMeta();
+          $('taskInput').value = ''; $('taskEnd').value = ''; $('taskRepeat').value = ''; $('taskTime').value = '';
+          refresh(); return;
+        }
         if (time && 'Notification' in window && Notification.permission === 'default') Notification.requestPermission();
         if (freq) meta.rules.push({ id: 'r' + Date.now().toString(36), text, label, freq, time, start: selKey(), done: {} });
         else mutate(selKey(), (data) => data.tasks.push({ text, label, time, done: false }));
@@ -873,7 +925,7 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
       /* ---------- Backup / restore / sync across tabs ---------- */
       $('exportBtn').addEventListener('click', () => {
         flushSave();
-        const payload = { version: 3, data: store, meta: { labels: meta.labels, rules: meta.rules }, modules: mods };
+        const payload = { version: 3, data: store, meta: { labels: meta.labels, rules: meta.rules, spans: meta.spans }, modules: mods };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `lich-sao-luu-${keyOf(today)}.json` });
         link.click();
@@ -897,6 +949,10 @@ doc.body.querySelectorAll('tr').forEach((el) => el.append('\n'));
             if (r && r.id && r.text && FREQ[r.freq] && isKey(r.start) && !meta.rules.some((x) => x.id === r.id)) {
               meta.rules.push({ id: String(r.id), text: String(r.text), label: r.label || '', freq: r.freq, time: timeOf(r.time), star: Boolean(r.star), subs: Array.isArray(r.subs) ? r.subs.map(String) : [], subDone: r.subDone && typeof r.subDone === 'object' ? r.subDone : {}, start: r.start, done: r.done && typeof r.done === 'object' ? r.done : {} });
             }
+          });
+          if (!Array.isArray(meta.spans)) meta.spans = [];
+          (extra.spans || []).forEach((s) => {
+            if (s && s.id && s.text && isKey(s.start) && isKey(s.end) && !meta.spans.some((x) => x.id === s.id)) meta.spans.push({ id: String(s.id), text: String(s.text), label: s.label || '', start: s.start, end: s.end });
           });
           persist(); persistMeta(); renderLabels(); renderAll();
           showToast('Đã khôi phục dữ liệu', () => { ({ store, meta, mods } = JSON.parse(before)); persist(); persistMeta(); persistMods(); renderLabels(); renderAll(); route(); });
